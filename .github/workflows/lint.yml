@@ -1,6 +1,6 @@
 name: AtmoGraph Code Quality & Linting
 
-on:
+"on":
   push:
     branches:
       - main
