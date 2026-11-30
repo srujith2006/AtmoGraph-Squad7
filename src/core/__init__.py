@@ -15,6 +15,17 @@ from src.core.exceptions import (
     register_exception_handlers,
 )
 from src.core.neo4j import Neo4jConnectionPool, get_neo4j_pool
+from src.core.security import (
+    AuthenticatedUser,
+    create_access_token,
+    decode_access_token,
+    get_current_user,
+    hash_password,
+    require_role,
+    verify_api_key,
+    verify_password,
+)
+from src.core.auth import authenticate_user, get_user_profile, TokenResponse, UserLogin, UserProfile
 
 __all__ = [
     "Settings",
@@ -32,4 +43,17 @@ __all__ = [
     "register_exception_handlers",
     "Neo4jConnectionPool",
     "get_neo4j_pool",
+    "AuthenticatedUser",
+    "create_access_token",
+    "decode_access_token",
+    "get_current_user",
+    "hash_password",
+    "verify_password",
+    "verify_api_key",
+    "require_role",
+    "authenticate_user",
+    "get_user_profile",
+    "TokenResponse",
+    "UserLogin",
+    "UserProfile",
 ]

@@ -16,6 +16,10 @@ neo4j>=5.18.0
 # Graph Analytics & Stress Generation (Day 9+)
 networkx>=3.2.0
 
+# Security & Authentication (Day 15+)
+pyjwt>=2.8.0
+python-multipart>=0.0.9
+
 # Testing & Quality Assurance
 pytest>=8.0.0
 pytest-asyncio>=0.23.0

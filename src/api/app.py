@@ -16,6 +16,7 @@ from src.api.routes.nlp import router as nlp_router
 from src.api.routes.predictions import router as predictions_router
 from src.api.routes.websocket import router as websocket_router, rest_ws_router
 from src.api.routes.telemetry import router as telemetry_router
+from src.api.routes.auth import router as auth_router
 
 logger = get_logger("atmograph.api")
 
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
 
     # 4. Mount System Routers
     app.include_router(health_router)
+    app.include_router(auth_router, prefix=settings.api_prefix)
     app.include_router(graph_router, prefix=settings.api_prefix)
     app.include_router(nlp_router, prefix=settings.api_prefix)
     app.include_router(predictions_router, prefix=settings.api_prefix)
