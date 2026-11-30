@@ -70,3 +70,30 @@ The initial JSON structure was improved with meaningful relationship extraction,
 ---
 
 *AtmoGraph | Technical Development Documentation | Week 2*
+
+
+## Week 3: Dataset Processing and Relationship Extraction
+
+### Work Completed
+- Processed the GMRID_v3-test.csv dataset.
+- Worked with 1,147 records.
+- Converted the dataset into structured JSON format.
+- Performed entity and risk extraction.
+- Identified relationships between entities.
+- Added evidence mapping and location assignment where supported.
+- Validated the final JSON output.
+
+### Relationship Summary
+- Total records: 1,147
+- Records with relationships: 386
+- Total relationships: 452
+- EXPERIENCING: 411
+- CAUSES: 34
+- LOCATED_IN: 4
+- AFFECTED_BY: 3
+
+### Output File
+AtmoGraph_Week3_Final_Output.json
+
+### Notebook
+AtmoGraph_Week3_Data_Processing.ipynb
