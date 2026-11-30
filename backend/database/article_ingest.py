@@ -1,5 +1,6 @@
 
 import json
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -13,8 +14,7 @@ sys.path.append(str(BACKEND_DIR))
 
 from database.connection import driver
 from utils.json_validator import (
-    validate_dataset,
-    SUPPORTED_RELATIONSHIP_TYPES
+    validate_dataset
 )
 
 DEFAULT_JSON_FILE = (
@@ -26,11 +26,7 @@ DEFAULT_JSON_FILE = (
 # ENTITY CONFIGURATION
 # --------------------------------------------------
 
-ENTITY_LABELS = {
-    "REGION": "Region",
-    "LOCATION": "Location",
-    "PORT": "Port"
-}
+ENTITY_LABELS = {"REGION": "Entity", "LOCATION": "Entity", "PORT": "Entity"}
 
 
 # --------------------------------------------------
@@ -80,20 +76,12 @@ def prepare_entities(entities):
         entity_type = entity["type"]
         entity_name = entity["name"].strip()
 
-        if entity_type not in ENTITY_LABELS:
-            raise ValueError(
-                f"Unsupported entity type: {entity_type}"
-            )
-
         if not entity_name:
             continue
 
         normalized_name = normalize_name(entity_name)
 
-        entity_id = generate_stable_id(
-            entity_type,
-            normalized_name
-        )
+        entity_id = generate_stable_id("ENTITY", f"{entity_type.casefold()}:{normalized_name}")
 
         unique_key = (entity_type, normalized_name)
 
@@ -220,7 +208,7 @@ def ingest_entities(tx, record_id, entities):
 
     for entity in entities:
 
-        label = ENTITY_LABELS[entity["type"]]
+        label = "Entity"
 
         query = f"""
         MERGE (e:{label} {{entity_id: $entity_id}})
@@ -324,16 +312,16 @@ def ingest_relationships(
 
     warnings = []
 
+    # Only these identifiers are safe as Cypher relationship type tokens.
+    # New types remain valid input and are stored as data on an extracted
+    # relationship node until an explicit mapping is configured.
+    safe_relationship_type = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
     for relationship in relationships:
 
         source_name = relationship["source"].strip()
         target_name = relationship["target"].strip()
         relation_type = relationship["relationship"]
-
-        if relation_type not in SUPPORTED_RELATIONSHIP_TYPES:
-            raise ValueError(
-                f"Unsupported relationship: {relation_type}"
-            )
 
         source_entity = resolve_entity(
             entity_index, source_name
@@ -343,42 +331,30 @@ def ingest_relationships(
             entity_index, target_name
         )
 
-        if source_entity is None or target_entity is None:
+        if source_entity is None or target_entity is None or not safe_relationship_type.fullmatch(relation_type):
 
-            warnings.append(
-                f"Skipped unresolved/ambiguous relationship: "
-                f"{source_name} -> {target_name}"
-            )
+            rel_id = generate_stable_id("ARTICLE_RELATIONSHIP", json.dumps([record_id, relationship], sort_keys=True, ensure_ascii=False))
+            tx.run("""
+                MATCH (a:Article {record_id: $record_id})
+                MERGE (r:ExtractedRelationship {relationship_id: $id})
+                SET r += $properties
+                MERGE (a)-[:HAS_RELATIONSHIP]->(r)
+                """, record_id=record_id, id=rel_id, properties=relationship)
+            warnings.append(f"Preserved unresolved relationship for review: {source_name} -> {target_name}")
             continue
 
-        # Relationship type comes only from the validator allowlist.
-        query = f"""
-        MATCH (s {{entity_id: $source_id}})
-        MATCH (t {{entity_id: $target_id}})
-        MATCH (a:Article {{record_id: $record_id}})
-
-        MERGE (s)-[r:{relation_type}]->(t)
-        SET r.evidence = $evidence
-
-        MERGE (a)-[:HAS_RELATIONSHIP]->(s)
-        MERGE (a)-[:HAS_RELATIONSHIP]->(t)
-
-        RETURN type(r) AS relationship_type
-        """
-
-        result = tx.run(
-            query,
-            source_id=source_entity["id"],
-            target_id=target_entity["id"],
-            record_id=record_id,
-            evidence=relationship.get("evidence")
-        )
-
-        if result.single() is None:
-            raise RuntimeError(
-                f"Could not create relationship: "
-                f"{source_name} -[{relation_type}]-> {target_name}"
-            )
+        rel_id = generate_stable_id("ARTICLE_RELATIONSHIP", json.dumps([record_id, relationship], sort_keys=True, ensure_ascii=False))
+        tx.run("""
+            MATCH (s:Entity {entity_id: $source_id})
+            MATCH (t:Entity {entity_id: $target_id})
+            MATCH (a:Article {record_id: $record_id})
+            MERGE (s)-[r:NLP_RELATION {relationship_id: $relationship_id}]->(t)
+            SET r.evidence = $evidence, r.original_relationship_type = $original_type
+            MERGE (a)-[:HAS_RELATIONSHIP]->(s)
+            MERGE (a)-[:HAS_RELATIONSHIP]->(t)
+            """, source_id=source_entity["id"], target_id=target_entity["id"],
+            record_id=record_id, relationship_id=rel_id,
+            original_type=relation_type, evidence=relationship.get("evidence"))
 
     return warnings
 
@@ -464,9 +440,7 @@ def ingest_detected_risks(
                     f"unresolved or ambiguous: {location_name}"
                 )
 
-            elif location_entity["type"] in {
-                "LOCATION", "PORT"
-            }:
+            else:
 
                 tx.run(
                     """
@@ -503,7 +477,7 @@ def ingest_risk_review_candidates(
 
         candidate_id = generate_stable_id(
             "RISK_REVIEW_CANDIDATE",
-            f"{record_id}:{index}"
+            json.dumps([record_id, candidate], sort_keys=True, ensure_ascii=False)
         )
 
         result = tx.run(
