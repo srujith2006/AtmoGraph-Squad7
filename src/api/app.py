@@ -102,6 +102,30 @@ def create_app() -> FastAPI:
     app.include_router(rest_ws_router, prefix=settings.api_prefix)
     app.include_router(telemetry_router, prefix=settings.api_prefix)
 
+    @app.get("/", tags=["Root"], summary="API Service Discovery")
+    async def root_service_info():
+        """Provide friendly API discovery metadata when visiting backend root '/'."""
+        return {
+            "service": settings.app_name,
+            "version": settings.app_version,
+            "status": "operational",
+            "frontend_dashboard": "http://127.0.0.1:5173/",
+            "documentation": {
+                "swagger_ui": "/docs",
+                "redoc": "/redoc",
+                "openapi_json": "/openapi.json",
+            },
+            "endpoints": {
+                "health": "/health",
+                "neo4j_health": "/health/neo4j",
+                "graph_topology": f"{settings.api_prefix}/graph/topology",
+                "graph_metrics": f"{settings.api_prefix}/graph/metrics",
+                "gnn_ripple": f"{settings.api_prefix}/predictions/ripple",
+                "nlp_ingest": f"{settings.api_prefix}/nlp/ingest",
+                "websocket_stream": "/ws/ripple-stream",
+            },
+        }
+
     return app
 
 
