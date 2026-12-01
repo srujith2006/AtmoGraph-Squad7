@@ -4,10 +4,12 @@
  * Auth, Telemetry Profiler, and Real-Time WebSocket endpoints.
  */
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const BASE_URL = import.meta.env.VITE_API_URL ?? '';
 const WS_URL =
   import.meta.env.VITE_WS_URL ||
-  BASE_URL.replace(/^http/, 'ws') + '/ws/ripple-stream';
+  (BASE_URL
+    ? BASE_URL.replace(/^http/, 'ws') + '/ws/ripple-stream'
+    : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/ripple-stream`);
 
 async function safeJsonFetch(url, options = {}) {
   const res = await fetch(url, options);
