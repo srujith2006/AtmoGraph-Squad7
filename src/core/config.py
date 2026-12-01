@@ -40,6 +40,32 @@ class Settings(BaseSettings):
         default=["http://localhost:3000", "http://localhost:5173"],
         description="Allowed CORS origin domains"
     )
+    jwt_secret_key: str = Field(
+        default="atmograph-secret-jwt-key-squad7-2026",
+        description="Secret key for signing JWT tokens"
+    )
+    jwt_algorithm: str = Field(default="HS256", description="Algorithm for signing JWT tokens")
+    jwt_access_token_expire_minutes: int = Field(
+        default=60,
+        description="Expiration time for access tokens in minutes"
+    )
+    api_keys: Union[List[str], str] = Field(
+        default=["atmograph_live_webhook_key_2026", "atmograph_internal_service_key_2026"],
+        description="Authorized programmatic API keys"
+    )
+    rate_limit_enabled: bool = Field(default=True, description="Enable sliding-window rate limiting middleware")
+    rate_limit_requests_per_minute: int = Field(
+        default=120,
+        description="Maximum general HTTP requests per client per sliding window"
+    )
+    rate_limit_gnn_per_minute: int = Field(
+        default=30,
+        description="Maximum heavy GNN/simulation requests per client per sliding window"
+    )
+    rate_limit_window_seconds: int = Field(
+        default=60,
+        description="Sliding window duration in seconds for rate limiting"
+    )
 
     # Observability & Structured Logging
     log_level: str = Field(default="INFO", description="Standard logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)")
@@ -74,6 +100,20 @@ class Settings(BaseSettings):
                 except json.JSONDecodeError:
                     pass
             return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("api_keys", mode="before")
+    @classmethod
+    def parse_api_keys(cls, value: Union[str, List[str]]) -> List[str]:
+        """Parse API keys list whether provided as a JSON array or comma-separated string."""
+        if isinstance(value, str):
+            value = value.strip()
+            if value.startswith("[") and value.endswith("]"):
+                try:
+                    return json.loads(value)
+                except json.JSONDecodeError:
+                    pass
+            return [key.strip() for key in value.split(",") if key.strip()]
         return value
 
     model_config = SettingsConfigDict(
