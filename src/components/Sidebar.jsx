@@ -23,7 +23,7 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen }) 
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-sm lg:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}

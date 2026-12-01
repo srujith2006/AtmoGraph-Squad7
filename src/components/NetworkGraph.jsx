@@ -1,276 +1,570 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   ReactFlow,
   Controls,
   Background,
   MiniMap,
-  useNodesState,
-  useEdgesState,
   BackgroundVariant,
+  applyNodeChanges,
+  applyEdgeChanges,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CustomNode from './CustomNode';
-import { initialNodes, initialEdges } from '../data/supplyChainData';
-import { fetchGraphTopology, simulateDisruption } from '../services/api';
-import { X, MapPin, Clock, Gauge, Shield, Zap, RefreshCw, Activity } from 'lucide-react';
+import GnnForecastPanel from './GnnForecastPanel';
+import {
+  simulateDisruption,
+  runRipplePrediction,
+  fetchSyntheticTopology,
+} from '../services/api';
+import {
+  X,
+  MapPin,
+  Clock,
+  Gauge,
+  Shield,
+  Zap,
+  RefreshCw,
+  Activity,
+  Cpu,
+  Layers,
+  Newspaper,
+  Sparkles,
+} from 'lucide-react';
 
 const nodeTypes = {
   supplyChainNode: CustomNode,
 };
 
-export default function NetworkGraph() {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+const ECHELON_ORDER = {
+  supplier: 0,
+  raw_material: 0,
+  component: 1,
+  port: 1,
+  manufacturer: 2,
+  assembly: 2,
+  warehouse: 3,
+  distribution: 3,
+  retailer: 4,
+  retail: 4,
+  customer: 5,
+};
+
+export function applyEchelonLayout(rawNodes) {
+  const columns = new Map();
+  rawNodes.forEach((node) => {
+    const cat = String(node.data?.category || 'supplier').toLowerCase();
+    const col = ECHELON_ORDER[cat] ?? 2;
+    if (!columns.has(col)) columns.set(col, []);
+    columns.get(col).push(node);
+  });
+
+  const sortedCols = Array.from(columns.keys()).sort((a, b) => a - b);
+  const positioned = [];
+  sortedCols.forEach((colKey, colIndex) => {
+    const bucket = columns.get(colKey);
+    const totalHeight = (bucket.length - 1) * 165;
+    const startY = Math.max(40, 230 - totalHeight / 2);
+    bucket.forEach((node, rowIdx) => {
+      positioned.push({
+        ...node,
+        position: {
+          x: 50 + colIndex * 310,
+          y: startY + rowIdx * 165,
+        },
+      });
+    });
+  });
+
+  return positioned;
+}
+
+export default function NetworkGraph({
+  nodes,
+  edges,
+  setNodes,
+  setEdges,
+  isLiveApi,
+  isLoading,
+  onSyncTopology,
+  onAfterMutation,
+  prediction,
+  onPredictionUpdate,
+  searchQuery = '',
+  onOpenNlpSimulator,
+  wsSocket,
+}) {
   const [selectedNode, setSelectedNode] = useState(null);
-  const [isLiveApi, setIsLiveApi] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [simSeverity, setSimSeverity] = useState('High');
+  const [simDelayDays, setSimDelayDays] = useState(14);
   const [simulating, setSimulating] = useState(false);
+  const [predicting, setPredicting] = useState(false);
+  const [layoutMode, setLayoutMode] = useState('echelon'); // 'echelon' | 'synthetic'
+  const [syntheticLoading, setSyntheticLoading] = useState(false);
+  const [statusBanner, setStatusBanner] = useState(null);
 
-  // Load live graph topology from FastAPI backend
-  const loadTopology = useCallback(async () => {
-    setIsLoading(true);
-    const data = await fetchGraphTopology();
-    if (data && data.react_flow_nodes && data.react_flow_nodes.length > 0) {
-      setNodes(data.react_flow_nodes);
-      setEdges(data.react_flow_edges || []);
-      setIsLiveApi(true);
-    } else {
-      // Fallback to static mock data
-      setIsLiveApi(false);
-    }
-    setIsLoading(false);
-  }, [setNodes, setEdges]);
+  const onNodesChange = useCallback(
+    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
+    [setNodes]
+  );
 
-  useEffect(() => {
-    loadTopology();
-  }, [loadTopology]);
+  const onEdgesChange = useCallback(
+    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+    [setEdges]
+  );
 
   const onNodeClick = useCallback((event, node) => {
     setSelectedNode(node);
+    setStatusBanner(null);
   }, []);
 
   const onPaneClick = useCallback(() => {
     setSelectedNode(null);
   }, []);
 
-  // Trigger live disruption simulation
+  const criticalPathSet = useMemo(
+    () => new Set(prediction?.critical_delay_path || []),
+    [prediction]
+  );
+
+  const criticalEdgePairs = useMemo(() => {
+    const path = prediction?.critical_delay_path || [];
+    const pairs = new Set();
+    for (let i = 0; i < path.length - 1; i++) {
+      pairs.add(`${path[i]}->${path[i + 1]}`);
+    }
+    return pairs;
+  }, [prediction]);
+
+  const decoratedNodes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return nodes.map((node) => {
+      const name = String(node.data?.name || '').toLowerCase();
+      const loc = String(node.data?.location || '').toLowerCase();
+      const out = String(node.data?.keyOutput || '').toLowerCase();
+      const matches = !q || name.includes(q) || loc.includes(q) || out.includes(q);
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          isCriticalPath: criticalPathSet.has(node.id),
+          isSearchMatch: Boolean(q && matches),
+          isDimmed: Boolean(q && !matches),
+        },
+      };
+    });
+  }, [nodes, searchQuery, criticalPathSet]);
+
+  const decoratedEdges = useMemo(() => {
+    return edges.map((edge) => {
+      const isCrit = criticalEdgePairs.has(`${edge.source}->${edge.target}`);
+      if (!isCrit) return edge;
+      return {
+        ...edge,
+        animated: true,
+        style: {
+          ...(edge.style || {}),
+          stroke: '#e11d48',
+          strokeWidth: 3,
+        },
+      };
+    });
+  }, [edges, criticalEdgePairs]);
+
   const handleSimulateDisruption = async () => {
     if (!selectedNode) return;
     setSimulating(true);
+    setStatusBanner(null);
     try {
       const updated = await simulateDisruption(
         selectedNode.id,
-        'High',
-        `Simulated port strike & delay at ${selectedNode.data.name}`,
-        14.0
+        simSeverity,
+        `Simulated ${simSeverity.toLowerCase()} disruption at ${selectedNode.data.name}`,
+        Number(simDelayDays)
       );
       if (updated && updated.react_flow_nodes) {
-        setNodes(updated.react_flow_nodes);
-        setEdges(updated.react_flow_edges);
-        // Update selected node state locally
-        const updatedSelected = updated.react_flow_nodes.find((n) => n.id === selectedNode.id);
+        const laidOut = applyEchelonLayout(updated.react_flow_nodes);
+        setNodes(laidOut);
+        setEdges(updated.react_flow_edges || []);
+        const updatedSelected = laidOut.find((n) => n.id === selectedNode.id);
         if (updatedSelected) setSelectedNode(updatedSelected);
       }
+      const gnnPred = await runRipplePrediction(
+        selectedNode.id,
+        simSeverity.toUpperCase()
+      );
+      if (gnnPred) onPredictionUpdate?.(gnnPred);
+      wsSocket?.sendRippleTrigger?.(selectedNode.id, simSeverity.toUpperCase());
+      await onAfterMutation?.();
+      setStatusBanner({
+        type: 'success',
+        text: `Injected ${simSeverity} disruption (+${simDelayDays}d) at ${selectedNode.data.name}`,
+      });
     } catch (err) {
-      console.error('Disruption simulation error:', err);
+      setStatusBanner({
+        type: 'error',
+        text: err.message || 'Disruption simulation failed',
+      });
     } finally {
       setSimulating(false);
     }
   };
 
+  const handleRunGnnOnly = async () => {
+    if (!selectedNode) return;
+    setPredicting(true);
+    setStatusBanner(null);
+    try {
+      const gnnPred = await runRipplePrediction(
+        selectedNode.id,
+        simSeverity.toUpperCase()
+      );
+      if (gnnPred) {
+        onPredictionUpdate?.(gnnPred);
+        setStatusBanner({
+          type: 'info',
+          text: `GNN cascade predicted for ${selectedNode.data.name} (${simSeverity.toUpperCase()})`,
+        });
+      }
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err.message || 'GNN inference failed',
+      });
+    } finally {
+      setPredicting(false);
+    }
+  };
+
+  const handleToggleSynthetic = async () => {
+    if (layoutMode === 'synthetic') {
+      setLayoutMode('echelon');
+      setSelectedNode(null);
+      await onSyncTopology?.();
+      return;
+    }
+    setSyntheticLoading(true);
+    try {
+      const synth = await fetchSyntheticTopology(60, 1.6);
+      if (synth?.react_flow_nodes) {
+        setNodes(synth.react_flow_nodes);
+        setEdges(synth.react_flow_edges || []);
+        setSelectedNode(null);
+        setLayoutMode('synthetic');
+      }
+    } catch (err) {
+      setStatusBanner({
+        type: 'error',
+        text: err.message || 'Failed to load synthetic DAG',
+      });
+    } finally {
+      setSyntheticLoading(false);
+    }
+  };
+
   const legend = useMemo(
     () => [
-      { label: 'Raw Material', color: 'bg-emerald-500' },
-      { label: 'Component', color: 'bg-sky-500' },
-      { label: 'Assembly', color: 'bg-indigo-500' },
-      { label: 'Distribution', color: 'bg-amber-500' },
-      { label: 'Retail', color: 'bg-rose-500' },
-      { label: 'Customer', color: 'bg-purple-500' },
+      { label: 'Supplier', color: 'bg-emerald-500' },
+      { label: 'Port Hub', color: 'bg-amber-500' },
+      { label: 'Manufacturer', color: 'bg-indigo-500' },
+      { label: 'Warehouse', color: 'bg-cyan-500' },
+      { label: 'Retailer', color: 'bg-rose-500' },
     ],
     []
   );
 
   return (
-    <div className="relative w-full h-[580px] bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
-      {/* Canvas Header */}
-      <div className="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white z-10">
-        <div className="flex items-center space-x-3">
-          <div>
-            <div className="flex items-center space-x-2">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Supply Chain Topology
-              </h2>
-              {isLiveApi ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  <Activity className="w-3 h-3 text-emerald-600 animate-pulse" />
-                  FastAPI Live
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                  Local Mock
-                </span>
-              )}
+    <div className="space-y-6">
+      <div className="relative w-full h-[600px] bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
+        {/* Canvas Header */}
+        <div className="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white z-10">
+          <div className="flex items-center space-x-3">
+            <div>
+              <div className="flex items-center flex-wrap gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Supply Chain Topology
+                </h2>
+                {layoutMode === 'synthetic' ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                    <Sparkles className="w-3 h-3" />
+                    Synthetic 60-Node DAG
+                  </span>
+                ) : isLiveApi ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <Activity className="w-3 h-3 text-emerald-600 animate-pulse" />
+                    FastAPI Live ({nodes.length} nodes)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                    Local Mock
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400">
+                Click any facility to inject disruptions or simulate 30/60/90-day GNN propagation
+              </p>
             </div>
-            <p className="text-xs text-slate-400">
-              Interactive multi-tier supply chain directional flow
-            </p>
-          </div>
-        </div>
-
-        {/* Minimal Legend & Action Buttons */}
-        <div className="flex items-center gap-3 text-xs text-slate-600">
-          <div className="hidden sm:flex items-center gap-3">
-            {legend.map((item) => (
-              <div key={item.label} className="flex items-center space-x-1.5">
-                <span className={`w-2 h-2 rounded-full ${item.color}`} />
-                <span className="text-[11px] text-slate-500">{item.label}</span>
-              </div>
-            ))}
           </div>
 
-          {/* Reload / Refresh Button */}
-          <button
-            onClick={loadTopology}
-            disabled={isLoading}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-            title="Refresh from FastAPI backend"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
-            <span>Sync</span>
-          </button>
-        </div>
-      </div>
+          {/* Legend & Action Controls */}
+          <div className="flex items-center flex-wrap gap-2.5 text-xs text-slate-600">
+            <div className="hidden xl:flex items-center gap-3 mr-1">
+              {legend.map((item) => (
+                <div key={item.label} className="flex items-center space-x-1.5">
+                  <span className={`w-2 h-2 rounded-full ${item.color}`} />
+                  <span className="text-[11px] text-slate-500">{item.label}</span>
+                </div>
+              ))}
+            </div>
 
-      {/* Main Flow Canvas */}
-      <div className="relative flex-1 w-full h-full bg-slate-50/50">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onNodeClick={onNodeClick}
-          onPaneClick={onPaneClick}
-          nodeTypes={nodeTypes}
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
-          minZoom={0.3}
-          maxZoom={1.4}
-        >
-          <Background color="#cbd5e1" gap={20} size={1} variant={BackgroundVariant.Dots} />
-          <Controls position="bottom-left" showInteractive={false} className="shadow-xs rounded-lg" />
-          <MiniMap
-            position="bottom-right"
-            nodeColor={(node) => {
-              const cat = node.data?.category;
-              switch (cat) {
-                case 'raw_material':
-                case 'supplier':
-                  return '#10b981';
-                case 'component':
-                  return '#0284c7';
-                case 'assembly':
-                case 'manufacturer':
-                  return '#6366f1';
-                case 'distribution':
-                case 'port':
-                case 'warehouse':
-                  return '#f59e0b';
-                case 'retail':
-                case 'retailer':
-                  return '#f43f5e';
-                default:
-                  return '#64748b';
-              }
-            }}
-            maskColor="rgba(248, 250, 252, 0.7)"
-            className="border border-slate-200 rounded-lg overflow-hidden shadow-xs"
-          />
-        </ReactFlow>
-
-        {/* Selected Node Details Card & Disruption Simulator */}
-        {selectedNode && (
-          <div className="absolute top-4 right-4 z-20 w-80 bg-white rounded-xl border border-slate-200 shadow-xl p-4 animate-in fade-in duration-150">
-            <div className="flex items-start justify-between pb-2 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-semibold uppercase text-indigo-600 tracking-wider">
-                  {selectedNode.data.nodeType || 'Node Details'}
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 leading-tight">
-                  {selectedNode.data.name}
-                </h4>
-              </div>
+            {onOpenNlpSimulator && (
               <button
-                onClick={() => setSelectedNode(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-50 transition-colors"
-                aria-label="Close"
+                onClick={onOpenNlpSimulator}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors"
               >
-                <X className="w-4 h-4" />
+                <Newspaper className="w-3.5 h-3.5" />
+                <span>Simulate News</span>
               </button>
-            </div>
+            )}
 
-            <div className="mt-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-600">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5" /> Location
-                </span>
-                <span className="font-medium text-slate-800">{selectedNode.data.location}</span>
-              </div>
+            <button
+              onClick={handleToggleSynthetic}
+              disabled={syntheticLoading}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors ${
+                layoutMode === 'synthetic'
+                  ? 'text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-100'
+                  : 'text-slate-600 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title="Toggle NetworkX 60-node synthetic stress test graph"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>{layoutMode === 'synthetic' ? 'Live Graph' : '60-Node Stress'}</span>
+            </button>
 
-              <div className="flex items-center justify-between text-slate-600">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Lead Time
-                </span>
-                <span className="font-medium text-slate-800">{selectedNode.data.leadTime}</span>
-              </div>
+            <button
+              onClick={() => {
+                setLayoutMode('echelon');
+                onSyncTopology?.();
+              }}
+              disabled={isLoading}
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+              title="Refresh from FastAPI backend"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-indigo-600' : ''}`}
+              />
+              <span>Sync</span>
+            </button>
+          </div>
+        </div>
 
-              <div className="flex items-center justify-between text-slate-600">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Gauge className="w-3.5 h-3.5" /> Capacity
-                </span>
-                <span className="font-medium text-slate-800">{selectedNode.data.capacity}</span>
-              </div>
-
-              <div className="flex items-center justify-between text-slate-600">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5" /> Risk Level
-                </span>
-                <span
-                  className={`font-semibold px-2 py-0.5 rounded text-[11px] ${
-                    selectedNode.data.riskFactor === 'High' || selectedNode.data.riskFactor === 'Critical'
-                      ? 'bg-rose-50 text-rose-600 border border-rose-200'
-                      : selectedNode.data.riskFactor === 'Medium'
-                      ? 'bg-amber-50 text-amber-600 border border-amber-200'
-                      : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                  }`}
-                >
-                  {selectedNode.data.riskFactor}
-                </span>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Primary Output</span>
-                <p className="text-xs text-slate-700 mt-0.5">{selectedNode.data.keyOutput || 'General Cargo'}</p>
-              </div>
-
-              {/* Interactive Ripple Simulation Trigger */}
-              <div className="pt-3 border-t border-slate-100">
-                <button
-                  onClick={handleSimulateDisruption}
-                  disabled={simulating}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-lg shadow-xs transition-all disabled:opacity-50"
-                >
-                  <Zap className={`w-3.5 h-3.5 ${simulating ? 'animate-bounce' : ''}`} />
-                  <span>{simulating ? 'Simulating Ripple Effect...' : '⚡ Trigger Disruption Ripple'}</span>
-                </button>
-                <p className="text-[10px] text-slate-400 text-center mt-1">
-                  Propagates delays & highlights at-risk routes in red
-                </p>
-              </div>
-            </div>
+        {/* Status Toast inside Canvas */}
+        {statusBanner && (
+          <div
+            className={`mx-4 mt-3 px-3.5 py-2 rounded-lg border text-xs font-medium flex items-center justify-between z-20 ${
+              statusBanner.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                : statusBanner.type === 'info'
+                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            }`}
+          >
+            <span>{statusBanner.text}</span>
+            <button
+              onClick={() => setStatusBanner(null)}
+              className="ml-2 opacity-70 hover:opacity-100"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
+
+        {/* Main Flow Canvas */}
+        <div className="relative flex-1 w-full h-full bg-slate-50/50">
+          <ReactFlow
+            nodes={decoratedNodes}
+            edges={decoratedEdges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
+            nodeTypes={nodeTypes}
+            fitView
+            fitViewOptions={{ padding: 0.18 }}
+            minZoom={0.2}
+            maxZoom={1.5}
+          >
+            <Background color="#cbd5e1" gap={20} size={1} variant={BackgroundVariant.Dots} />
+            <Controls position="bottom-left" showInteractive={false} className="shadow-sm rounded-lg" />
+            <MiniMap
+              position="bottom-right"
+              nodeColor={(node) => {
+                const risk = String(node.data?.riskFactor || '').toLowerCase();
+                if (risk === 'critical' || node.data?.status === 'Disrupted') return '#e11d48';
+                if (risk === 'high') return '#ea580c';
+                const cat = String(node.data?.category || '').toLowerCase();
+                switch (cat) {
+                  case 'raw_material':
+                  case 'supplier':
+                    return '#10b981';
+                  case 'component':
+                    return '#0284c7';
+                  case 'assembly':
+                  case 'manufacturer':
+                    return '#6366f1';
+                  case 'distribution':
+                  case 'port':
+                    return '#f59e0b';
+                  case 'warehouse':
+                    return '#06b6d4';
+                  case 'retail':
+                  case 'retailer':
+                    return '#f43f5e';
+                  default:
+                    return '#64748b';
+                }
+              }}
+              maskColor="rgba(248, 250, 252, 0.7)"
+              className="border border-slate-200 rounded-lg overflow-hidden shadow-sm"
+            />
+          </ReactFlow>
+
+          {/* Selected Node Details & Simulation Controls */}
+          {selectedNode && (
+            <div className="absolute top-4 right-4 z-20 w-80 bg-white rounded-xl border border-slate-200 shadow-xl p-4 max-h-[calc(100%-2rem)] overflow-y-auto">
+              <div className="flex items-start justify-between pb-2 border-b border-slate-100">
+                <div className="min-w-0 pr-2">
+                  <span className="text-[10px] font-semibold uppercase text-indigo-600 tracking-wider">
+                    {selectedNode.data.nodeType || 'Node Details'} &bull; {selectedNode.id}
+                  </span>
+                  <h4 className="text-sm font-bold text-slate-900 leading-tight truncate">
+                    {selectedNode.data.name}
+                  </h4>
+                </div>
+                <button
+                  onClick={() => setSelectedNode(null)}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-50 transition-colors"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="mt-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between text-slate-600">
+                  <span className="text-slate-400 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5" /> Location
+                  </span>
+                  <span className="font-medium text-slate-800">{selectedNode.data.location}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-slate-600">
+                  <span className="text-slate-400 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" /> Lead Time
+                  </span>
+                  <span className="font-medium text-slate-800">{selectedNode.data.leadTime}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-slate-600">
+                  <span className="text-slate-400 flex items-center gap-1.5">
+                    <Gauge className="w-3.5 h-3.5" /> Capacity
+                  </span>
+                  <span className="font-medium text-slate-800">{selectedNode.data.capacity}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-slate-600">
+                  <span className="text-slate-400 flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5" /> Current Risk
+                  </span>
+                  <span
+                    className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
+                      selectedNode.data.riskFactor === 'High' ||
+                      selectedNode.data.riskFactor === 'Critical'
+                        ? 'bg-rose-50 text-rose-600 border-rose-200'
+                        : selectedNode.data.riskFactor === 'Medium' ||
+                          selectedNode.data.riskFactor === 'Moderate'
+                        ? 'bg-amber-50 text-amber-600 border-amber-200'
+                        : 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                    }`}
+                  >
+                    {selectedNode.data.riskFactor}
+                  </span>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">
+                    Primary Output
+                  </span>
+                  <p className="text-xs text-slate-700 mt-0.5">
+                    {selectedNode.data.keyOutput || 'General Cargo'}
+                  </p>
+                </div>
+
+                {/* Configurable Disruption & GNN Triggers */}
+                {layoutMode !== 'synthetic' && (
+                  <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase text-slate-400 mb-1">
+                          Severity
+                        </label>
+                        <select
+                          value={simSeverity}
+                          onChange={(e) => setSimSeverity(e.target.value)}
+                          className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        >
+                          <option value="Low">Low</option>
+                          <option value="Medium">Medium</option>
+                          <option value="High">High</option>
+                          <option value="Critical">Critical</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase text-slate-400 mb-1">
+                          Delay (+Days)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={60}
+                          value={simDelayDays}
+                          onChange={(e) => setSimDelayDays(e.target.value)}
+                          className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={handleSimulateDisruption}
+                      disabled={simulating}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-lg shadow-sm transition-all disabled:opacity-50"
+                    >
+                      <Zap className={`w-3.5 h-3.5 ${simulating ? 'animate-bounce' : ''}`} />
+                      <span>
+                        {simulating ? 'Injecting Disruption...' : 'Trigger Disruption Ripple'}
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={handleRunGnnOnly}
+                      disabled={predicting}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-all disabled:opacity-50"
+                    >
+                      <Cpu className={`w-3.5 h-3.5 ${predicting ? 'animate-spin' : ''}`} />
+                      <span>
+                        {predicting ? 'Running GNN Model...' : 'Predict 30/60/90d Cascade'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Live 30/60/90-Day GNN Forecast Panel */}
+      <GnnForecastPanel prediction={prediction} nodes={nodes} />
     </div>
   );
 }

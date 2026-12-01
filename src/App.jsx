@@ -20,6 +20,7 @@ export default function App() {
       <div className="flex-1 flex flex-col h-full overflow-y-auto">
         <Dashboard
           activeTab={activeTab}
+          setActiveTab={setActiveTab}
           setIsSidebarOpen={setIsSidebarOpen}
         />
       </div>
