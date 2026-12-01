@@ -1,9 +1,4 @@
-"""Validation for main-tech article JSON.
-
-The input schema is deliberately structural: newly encountered entity,
-relationship, risk and severity values are accepted as data. Invalid shapes and
-missing type names are reported with a path so schema evolution stays visible.
-"""
+"""Structural validation for main-tech article JSON."""
 import json
 import sys
 from pathlib import Path
@@ -12,108 +7,98 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_JSON_FILE = BACKEND_DIR / "data" / "articles" / "team_output.json"
 
 
-def _object(value, path, errors):
-    if not isinstance(value, dict):
-        errors.append(f"{path} must be an object.")
-        return False
-    return True
+def _check(condition, errors, path, expectation):
+    if not condition:
+        errors.append(f"{path} {expectation}.")
 
 
-def _string(value, path, errors, required=True):
-    if value is None and not required:
+def _string(value, path, errors, optional=False):
+    if optional and value is None:
         return
-    if not isinstance(value, str) or (required and not value.strip()):
-        errors.append(f"{path} must be a {'non-empty ' if required else ''}string" + (" or null." if not required else "."))
-
-
-def _list(value, path, errors):
-    if not isinstance(value, list):
-        errors.append(f"{path} must be a list.")
-        return False
-    return True
+    _check(isinstance(value, str) and bool(value.strip()), errors, path, "must be a non-empty string")
 
 
 def validate_article(article):
     errors = []
-    if not _object(article, "Article", errors):
+    _check(isinstance(article, dict), errors, "Article", "must be an object")
+    if not isinstance(article, dict):
         return errors
 
-    # These fields define the stable main-tech article envelope. All additional
-    # fields are retained and passed through unchanged.
-    required = ("record_id", "source", "article", "metadata", "raw_fields",
-                "entities", "relationships", "detected_risks", "severity_note",
-                "risk_review_candidates_previous", "detected_risks_initial",
-                "risk_review_candidates")
-    for field in required:
-        if field not in article:
-            errors.append(f"Article is missing required field '{field}'.")
-
-    rid = article.get("record_id")
-    if isinstance(rid, bool) or not isinstance(rid, int):
-        errors.append("'record_id' must be an integer.")
-    _string(article.get("source"), "source", errors)
+    # record_id is optional: content fingerprints provide a stable identity
+    # when main-tech submits a structurally valid record without one.
+    if "record_id" in article:
+        rid = article["record_id"]
+        _check(isinstance(rid, (str, int)) and not isinstance(rid, bool) and bool(str(rid).strip()),
+               errors, "record_id", "must be a non-empty string or integer")
     _string(article.get("article"), "article", errors)
-    _string(article.get("severity_note"), "severity_note", errors, required=False)
+    _string(article.get("source"), "source", errors, optional=True)
 
-    if _object(article.get("metadata"), "metadata", errors):
-        metadata = article["metadata"]
-        for field in ("date", "region", "latitude", "longitude", "maritime_label",
-                      "found_ports", "contains_port_info", "if_labeled", "year",
-                      "month", "week", "category", "summarized_label",
-                      "gpt_4o_label", "source_severity"):
-            if field not in metadata:
-                errors.append(f"Metadata is missing required field '{field}'.")
+    metadata = article.get("metadata", {})
+    _check(isinstance(metadata, dict), errors, "metadata", "must be an object")
+    if isinstance(metadata, dict):
         for field in ("date", "region", "category", "summarized_label", "source_severity"):
             if field in metadata:
-                _string(metadata[field], f"metadata.{field}", errors)
+                _string(metadata[field], f"metadata.{field}", errors, optional=True)
         for field in ("latitude", "longitude"):
-            v = metadata.get(field)
-            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
-                errors.append(f"metadata.{field} must be a number or null.")
+            value = metadata.get(field)
+            _check(value is None or (isinstance(value, (int, float)) and not isinstance(value, bool)),
+                   errors, f"metadata.{field}", "must be a number or null")
         for field in ("maritime_label", "contains_port_info"):
-            if field in metadata and not isinstance(metadata[field], bool):
-                errors.append(f"metadata.{field} must be a boolean.")
-        if metadata.get("if_labeled") is not None and not isinstance(metadata.get("if_labeled"), bool):
-            errors.append("metadata.if_labeled must be a boolean or null.")
+            if field in metadata:
+                _check(isinstance(metadata[field], bool), errors, f"metadata.{field}", "must be a boolean")
+        if "if_labeled" in metadata:
+            _check(metadata["if_labeled"] is None or isinstance(metadata["if_labeled"], bool),
+                   errors, "metadata.if_labeled", "must be a boolean or null")
         for field in ("year", "month", "week"):
-            v = metadata.get(field)
-            if v is not None and (isinstance(v, bool) or not isinstance(v, int)):
-                errors.append(f"metadata.{field} must be an integer or null.")
-        if _list(metadata.get("found_ports"), "metadata.found_ports", errors):
-            for i, port in enumerate(metadata["found_ports"]):
-                _string(port, f"metadata.found_ports[{i}]", errors)
-        gpt = metadata.get("gpt_4o_label")
-        if _object(gpt, "metadata.gpt_4o_label", errors):
-            if "category" in gpt:
-                _string(gpt["category"], "metadata.gpt_4o_label.category", errors)
-            if "specific_tags" in gpt and _list(gpt["specific_tags"], "metadata.gpt_4o_label.specific_tags", errors):
-                for i, tag in enumerate(gpt["specific_tags"]):
-                    _string(tag, f"metadata.gpt_4o_label.specific_tags[{i}]", errors)
+            value = metadata.get(field)
+            _check(value is None or (isinstance(value, int) and not isinstance(value, bool)),
+                   errors, f"metadata.{field}", "must be an integer or null")
+        if "found_ports" in metadata:
+            _check(isinstance(metadata["found_ports"], list), errors, "metadata.found_ports", "must be a list")
+            if isinstance(metadata["found_ports"], list):
+                for i, value in enumerate(metadata["found_ports"]):
+                    _string(value, f"metadata.found_ports[{i}]", errors)
+        if "gpt_4o_label" in metadata:
+            _check(isinstance(metadata["gpt_4o_label"], dict), errors, "metadata.gpt_4o_label", "must be an object")
 
-    _object(article.get("raw_fields"), "raw_fields", errors)
-    for field in ("entities", "relationships", "detected_risks", "risk_review_candidates_previous", "detected_risks_initial", "risk_review_candidates"):
-        if _list(article.get(field), field, errors):
-            for i, item in enumerate(article[field]):
-                path = f"{field}[{i}]"
-                if not _object(item, path, errors):
-                    continue
-                if field == "entities":
-                    _string(item.get("name"), f"{path}.name", errors)
-                    _string(item.get("type"), f"{path}.type", errors)
-                elif field == "relationships":
-                    for key in ("source", "target", "relationship"):
-                        _string(item.get(key), f"{path}.{key}", errors)
-                    _string(item.get("evidence"), f"{path}.evidence", errors, required=False)
-                elif field in ("detected_risks", "risk_review_candidates"):
-                    _string(item.get("risk"), f"{path}.risk", errors)
-                    _string(item.get("location"), f"{path}.location", errors, required=False)
-                    _string(item.get("evidence"), f"{path}.evidence", errors, required=False)
-                    _string(item.get("severity"), f"{path}.severity", errors)
-                    if field == "risk_review_candidates":
-                        _string(item.get("status"), f"{path}.status", errors)
-                        if _list(item.get("source_locations"), f"{path}.source_locations", errors):
-                            for j, val in enumerate(item["source_locations"]):
-                                _string(val, f"{path}.source_locations[{j}]", errors)
+    if "raw_fields" in article:
+        _check(isinstance(article["raw_fields"], dict), errors, "raw_fields", "must be an object")
+    for field in ("entities", "relationships", "detected_risks", "risk_review_candidates",
+                  "risk_review_candidates_previous", "detected_risks_initial"):
+        values = article.get(field, [])
+        _check(isinstance(values, list), errors, field, "must be a list")
+        if not isinstance(values, list):
+            continue
+        for i, item in enumerate(values):
+            path = f"{field}[{i}]"
+            _check(isinstance(item, dict), errors, path, "must be an object")
+            if not isinstance(item, dict):
+                continue
+            if field == "entities":
+                for key in ("name", "type"):
+                    _string(item.get(key), f"{path}.{key}", errors)
+            elif field == "relationships":
+                for key in ("source", "target", "relationship"):
+                    _string(item.get(key), f"{path}.{key}", errors)
+                if "evidence" in item:
+                    _string(item["evidence"], f"{path}.evidence", errors, optional=True)
+            elif field in ("detected_risks", "risk_review_candidates"):
+                _string(item.get("risk"), f"{path}.risk", errors)
+                for key in ("location", "evidence"):
+                    if key in item:
+                        _string(item[key], f"{path}.{key}", errors, optional=True)
+                if "severity" in item:
+                    _string(item["severity"], f"{path}.severity", errors)
+                if field == "risk_review_candidates":
+                    if "status" in item:
+                        _string(item["status"], f"{path}.status", errors)
+                    source_locations = item.get("source_locations", [])
+                    _check(isinstance(source_locations, list), errors, f"{path}.source_locations", "must be a list")
+                    if isinstance(source_locations, list):
+                        for j, value in enumerate(source_locations):
+                            _string(value, f"{path}.source_locations[{j}]", errors)
+    if "severity_note" in article:
+        _string(article["severity_note"], "severity_note", errors, optional=True)
     return errors
 
 
@@ -121,17 +106,11 @@ def validate_dataset(data):
     records = [data] if isinstance(data, dict) else data
     if not isinstance(records, list):
         return [], ["JSON input must be an object or a list of objects."]
-    valid, errors, seen = [], [], set()
-    for i, record in enumerate(records):
+    valid, errors = [], []
+    for index, record in enumerate(records):
         record_errors = validate_article(record)
-        if isinstance(record, dict):
-            rid = record.get("record_id")
-            if isinstance(rid, int) and not isinstance(rid, bool):
-                if rid in seen:
-                    record_errors.append(f"Duplicate record_id within input dataset: {rid}.")
-                seen.add(rid)
         if record_errors:
-            errors.extend(f"Record at index {i}: {e}" for e in record_errors)
+            errors.extend(f"Record at index {index}: {error}" for error in record_errors)
         else:
             valid.append(record)
     return valid, errors
@@ -142,13 +121,12 @@ def validate_json_file(file_path=DEFAULT_JSON_FILE):
     try:
         with path.open("r", encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"ERROR: Unable to load JSON file: {exc}")
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"ERROR: Unable to load JSON file: {error}")
         return False
     valid, errors = validate_dataset(data)
     total = len(data) if isinstance(data, list) else 1
-    print("\n========== JSON VALIDATION REPORT ==========")
-    print(f"File: {path.name}\nTotal records: {total}\nValid records: {len(valid)}\nInvalid records: {total-len(valid)}")
+    print(f"\n========== JSON VALIDATION REPORT ==========\nFile: {path.name}\nTotal records: {total}\nValid records: {len(valid)}\nInvalid records: {total-len(valid)}")
     for error in errors[:50]:
         print(f"- {error}")
     if len(errors) > 50:
