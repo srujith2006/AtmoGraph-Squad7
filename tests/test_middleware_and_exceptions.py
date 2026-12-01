@@ -44,6 +44,17 @@ def test_middleware_propagates_client_provided_request_id(client: TestClient):
 
 
 @pytest.mark.api
+def test_root_service_discovery_endpoint(client: TestClient):
+    """Verify GET / returns service discovery metadata instead of 404."""
+    response = client.get("/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "operational"
+    assert data["documentation"]["swagger_ui"] == "/docs"
+    assert "graph_topology" in data["endpoints"]
+
+
+@pytest.mark.api
 def test_standard_404_error_envelope(client: TestClient):
     """Verify unknown route returns standardized error envelope."""
     response = client.get("/non-existent-route")
