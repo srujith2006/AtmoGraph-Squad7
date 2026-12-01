@@ -101,6 +101,7 @@ export default function NetworkGraph({
   const [predicting, setPredicting] = useState(false);
   const [layoutMode, setLayoutMode] = useState('echelon'); // 'echelon' | 'synthetic'
   const [syntheticLoading, setSyntheticLoading] = useState(false);
+  const [stressStats, setStressStats] = useState(null);
   const [statusBanner, setStatusBanner] = useState(null);
 
   const onNodesChange = useCallback(
@@ -236,21 +237,31 @@ export default function NetworkGraph({
     }
   };
 
-  const handleToggleSynthetic = async () => {
-    if (layoutMode === 'synthetic') {
-      setLayoutMode('echelon');
-      setSelectedNode(null);
-      await onSyncTopology?.();
-      return;
-    }
+  const handleLoadSyntheticScale = async (targetCount = 1000) => {
     setSyntheticLoading(true);
+    setStatusBanner(null);
+    const t0 = performance.now();
     try {
-      const synth = await fetchSyntheticTopology(60, 1.6);
+      const synth = await fetchSyntheticTopology(targetCount, 1.8);
       if (synth?.react_flow_nodes) {
+        const staticEdges = (synth.react_flow_edges || []).map((e) => ({
+          ...e,
+          animated: false,
+        }));
         setNodes(synth.react_flow_nodes);
-        setEdges(synth.react_flow_edges || []);
+        setEdges(staticEdges);
         setSelectedNode(null);
         setLayoutMode('synthetic');
+        const elapsedMs = Math.round(performance.now() - t0);
+        setStressStats({
+          nodeCount: synth.react_flow_nodes.length,
+          edgeCount: staticEdges.length,
+          elapsedMs,
+        });
+        setStatusBanner({
+          type: 'info',
+          text: `Stress Visualization Ready: ${synth.react_flow_nodes.length.toLocaleString()} nodes & ${staticEdges.length.toLocaleString()} edges rendered in ${elapsedMs}ms (Viewport Culling Active)`,
+        });
       }
     } catch (err) {
       setStatusBanner({
@@ -260,6 +271,14 @@ export default function NetworkGraph({
     } finally {
       setSyntheticLoading(false);
     }
+  };
+
+  const handleReturnToLiveGraph = async () => {
+    setLayoutMode('echelon');
+    setStressStats(null);
+    setSelectedNode(null);
+    setStatusBanner(null);
+    await onSyncTopology?.();
   };
 
   const legend = useMemo(
@@ -287,7 +306,9 @@ export default function NetworkGraph({
                 {layoutMode === 'synthetic' ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
                     <Sparkles className="w-3 h-3" />
-                    Synthetic 60-Node DAG
+                    {stressStats
+                      ? `${stressStats.nodeCount.toLocaleString()} Nodes · ${stressStats.edgeCount.toLocaleString()} Edges (${stressStats.elapsedMs}ms)`
+                      : 'Synthetic Stress DAG'}
                   </span>
                 ) : isLiveApi ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
@@ -327,25 +348,46 @@ export default function NetworkGraph({
               </button>
             )}
 
+            {layoutMode === 'synthetic' && (
+              <button
+                onClick={handleReturnToLiveGraph}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+              >
+                <Activity className="w-3.5 h-3.5" />
+                <span>Live Graph</span>
+              </button>
+            )}
+
             <button
-              onClick={handleToggleSynthetic}
+              onClick={() => handleLoadSyntheticScale(1000)}
               disabled={syntheticLoading}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors ${
-                layoutMode === 'synthetic'
-                  ? 'text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-100'
+                stressStats?.nodeCount === 1000
+                  ? 'text-purple-700 bg-purple-50 border-purple-200'
                   : 'text-slate-600 bg-slate-50 hover:bg-slate-100 border-slate-200'
               }`}
-              title="Toggle NetworkX 60-node synthetic stress test graph"
+              title="Benchmark rendering 1,000 interconnected nodes without browser freeze"
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>{layoutMode === 'synthetic' ? 'Live Graph' : '60-Node Stress'}</span>
+              <span>1,000 Nodes</span>
             </button>
 
             <button
-              onClick={() => {
-                setLayoutMode('echelon');
-                onSyncTopology?.();
-              }}
+              onClick={() => handleLoadSyntheticScale(2000)}
+              disabled={syntheticLoading}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors ${
+                stressStats?.nodeCount === 2000
+                  ? 'text-purple-700 bg-purple-50 border-purple-200'
+                  : 'text-slate-600 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title="Benchmark rendering 2,000 interconnected nodes without browser freeze"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>2,000 Nodes</span>
+            </button>
+
+            <button
+              onClick={handleReturnToLiveGraph}
               disabled={isLoading}
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
               title="Refresh from FastAPI backend"
@@ -389,9 +431,11 @@ export default function NetworkGraph({
             onNodeClick={onNodeClick}
             onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
+            onlyRenderVisibleElements={true}
+            nodesDraggable={nodes.length <= 200}
             fitView
             fitViewOptions={{ padding: 0.18 }}
-            minZoom={0.2}
+            minZoom={0.05}
             maxZoom={1.5}
           >
             <Background color="#cbd5e1" gap={20} size={1} variant={BackgroundVariant.Dots} />
