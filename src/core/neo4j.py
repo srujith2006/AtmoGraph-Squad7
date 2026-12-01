@@ -171,7 +171,8 @@ class Neo4jConnectionPool:
         # Mock query simulation for decoupled testing
         logger.debug(f"Executing Cypher query in mock fallback mode: {query[:60]}...")
         mock_data = self._load_mock_data()
-        
+        ingested_alerts = mock_data.get("ingested_alerts", [])
+
         # Simple pattern responses for common queries
         q_upper = query.upper()
         if "COUNT(N)" in q_upper:
@@ -180,13 +181,101 @@ class Neo4jConnectionPool:
                 len(mock_data.get("factories", [])) +
                 len(mock_data.get("ports", [])) +
                 len(mock_data.get("warehouses", [])) +
-                len(mock_data.get("retailers", []))
+                len(mock_data.get("retailers", [])) +
+                len(ingested_alerts)
             )
             return [{"total_nodes": total_nodes}]
         elif "COUNT(R)" in q_upper or "RELATIONSHIPS" in q_upper:
             return [{"total_relationships": len(mock_data.get("relationships", []))}]
 
         return [{"status": "mock_executed", "result": mock_data}]
+
+    async def persist_nlp_disruption(
+        self,
+        alert_id: str,
+        title: str,
+        source: str,
+        severity: str,
+        location: Optional[str],
+        published_at: str,
+        matched_nodes: List[Dict[str, Any]],
+        entities: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Persist NLP disruption alert, extracted entities, and node impacts to Neo4j or mock store."""
+        cypher = """
+        MERGE (a:DisruptionAlert {alert_id: $alert_id})
+        SET a.title = $title,
+            a.source = $source,
+            a.severity = $severity,
+            a.location = $location,
+            a.published_at = $published_at
+        WITH a
+        FOREACH (m IN $matched_nodes |
+            MERGE (n:SupplyChainNode {id: m.node_id})
+            SET n.name = m.node_name,
+                n.country = m.country,
+                n.risk_level = m.new_risk_level,
+                n.status = CASE
+                    WHEN m.new_risk_level IN ['High', 'Critical'] THEN 'Disrupted'
+                    ELSE 'Degraded'
+                END
+            MERGE (a)-[:IMPACTS {matched_entity: m.matched_entity}]->(n)
+        )
+        FOREACH (ent IN $entities |
+            MERGE (e:NLPEntity {name: ent.name, type: ent.type})
+            MERGE (a)-[:MENTIONS {confidence: ent.confidence}]->(e)
+        )
+        RETURN a.alert_id AS alert_id
+        """
+        params = {
+            "alert_id": alert_id,
+            "title": title,
+            "source": source,
+            "severity": severity,
+            "location": location or "Global",
+            "published_at": published_at,
+            "matched_nodes": matched_nodes,
+            "entities": entities,
+        }
+
+        if self._is_connected and self._driver:
+            try:
+                await self.execute_query(cypher, params)
+                logger.info(f"Persisted NLP alert '{alert_id}' and {len(entities)} entities to live Neo4j")
+                return {
+                    "persisted": True,
+                    "mode": "live",
+                    "entities_inserted": len(entities),
+                    "nodes_updated": len(matched_nodes),
+                }
+            except Exception as exc:
+                logger.warning(f"Live Neo4j persistence failed, recording in fallback repository: {exc}")
+
+        mock_data = self._load_mock_data()
+        ingested = mock_data.setdefault("ingested_alerts", [])
+        ingested.append({
+            "alert_id": alert_id,
+            "title": title,
+            "severity": severity,
+            "location": location or "Global",
+            "entities_count": len(entities),
+            "matched_nodes_count": len(matched_nodes),
+        })
+        rels = mock_data.setdefault("relationships", [])
+        for m in matched_nodes:
+            rels.append({
+                "type": "IMPACTS",
+                "from_id": alert_id,
+                "to_id": m.get("node_id"),
+                "severity": severity,
+            })
+
+        return {
+            "persisted": True,
+            "mode": "mock_fallback",
+            "entities_inserted": len(entities),
+            "nodes_updated": len(matched_nodes),
+        }
 
     async def check_health(self) -> Dict[str, Any]:
         """Inspect health, latency, node counts, and operational mode of Neo4j pool."""
@@ -219,7 +308,8 @@ class Neo4jConnectionPool:
             len(mock_data.get("factories", [])) +
             len(mock_data.get("ports", [])) +
             len(mock_data.get("warehouses", [])) +
-            len(mock_data.get("retailers", []))
+            len(mock_data.get("retailers", [])) +
+            len(mock_data.get("ingested_alerts", []))
         )
         total_relationships = len(mock_data.get("relationships", []))
 

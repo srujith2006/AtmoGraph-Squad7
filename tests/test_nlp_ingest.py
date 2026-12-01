@@ -159,3 +159,40 @@ def test_webhook_secret_authentication(client: TestClient):
     )
     assert res_invalid.status_code == 422
     assert res_invalid.json()["error"]["error_code"] == "PAYLOAD_VALIDATION_ERROR"
+
+
+@pytest.mark.api
+def test_nlp_ingest_neo4j_persistence_and_dynamic_hub_creation(client: TestClient):
+    """Verify NLP ingest persists to Neo4j pool and creates dynamic hub if location is new."""
+    payload = {
+        "title": "Port Strike Disrupts Mumbai Freight Terminal",
+        "article": "Container operations halted in Mumbai due to heavy monsoon flooding.",
+        "source": "AtmoGraph Live Monitor",
+        "entities": [
+            {"id": "E1", "name": "Mumbai", "type": "GPE", "confidence": 0.95}
+        ],
+        "relationships": [],
+        "detected_risks": [
+            {
+                "risk": "Monsoon Flooding",
+                "location": "Mumbai",
+                "severity": "HIGH",
+                "affected_entities": ["Mumbai"]
+            }
+        ],
+        "confidence_score": 0.93
+    }
+    response = client.post("/api/v1/nlp/ingest", json=payload)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["neo4j_persisted"] is True
+    assert data["neo4j_mode"] in ("live", "mock_fallback")
+    assert data["matched_nodes_count"] >= 1
+    created_node_id = data["matched_nodes"][0]["node_id"]
+    assert created_node_id.startswith("node-nlp-")
+
+    # Verify newly inserted node exists via graph API
+    node_res = client.get(f"/api/v1/graph/nodes/{created_node_id}")
+    assert node_res.status_code == 200
+    assert "Mumbai" in node_res.json()["name"]
+

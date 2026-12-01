@@ -230,17 +230,22 @@ export default function NlpNewsModal({ isOpen, onClose, onIngestSuccess }) {
 
           {result && (
             <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-emerald-800">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>
-                  Ingested ({result.ingestRes.alert_id}) — Matched{' '}
-                  {result.ingestRes.matched_nodes_count} graph node(s)
+              <div className="flex items-center justify-between gap-2 font-bold text-emerald-800">
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>
+                    Inserted ({result.ingestRes.alert_id}) — Linked{' '}
+                    {result.ingestRes.matched_nodes_count} graph node(s)
+                  </span>
+                </span>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
+                  Neo4j: {result.ingestRes.neo4j_mode || 'persisted'}
                 </span>
               </div>
               {result.ingestRes.matched_nodes?.map((m) => (
                 <div key={m.node_id} className="text-[11px] text-emerald-800 pl-6">
-                  &bull; <strong>{m.node_name}</strong> ({m.node_id}): {m.previous_risk} &rarr;{' '}
-                  <strong>{m.new_risk}</strong>
+                  &bull; <strong>{m.node_name}</strong> ({m.node_id}):{' '}
+                  {m.previous_risk_level} &rarr; <strong>{m.new_risk_level}</strong>
                 </div>
               ))}
               {result.prediction && (
