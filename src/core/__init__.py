@@ -6,6 +6,7 @@ Exports configuration, structured logging, middleware, and exception handling.
 from src.core.config import Settings, get_settings
 from src.core.logging import StructuredJSONFormatter, get_logger, request_id_ctx, setup_logging
 from src.core.middleware import RequestLoggingMiddleware
+from src.core.ratelimit import RateLimitMiddleware, SlidingWindowRateLimiter, extract_client_identifier
 from src.core.exceptions import (
     AtmoGraphException,
     EntityNotFoundError,
@@ -35,6 +36,9 @@ __all__ = [
     "request_id_ctx",
     "StructuredJSONFormatter",
     "RequestLoggingMiddleware",
+    "RateLimitMiddleware",
+    "SlidingWindowRateLimiter",
+    "extract_client_identifier",
     "AtmoGraphException",
     "EntityNotFoundError",
     "GraphDatabaseConnectionError",

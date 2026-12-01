@@ -53,6 +53,19 @@ class Settings(BaseSettings):
         default=["atmograph_live_webhook_key_2026", "atmograph_internal_service_key_2026"],
         description="Authorized programmatic API keys"
     )
+    rate_limit_enabled: bool = Field(default=True, description="Enable sliding-window rate limiting middleware")
+    rate_limit_requests_per_minute: int = Field(
+        default=120,
+        description="Maximum general HTTP requests per client per sliding window"
+    )
+    rate_limit_gnn_per_minute: int = Field(
+        default=30,
+        description="Maximum heavy GNN/simulation requests per client per sliding window"
+    )
+    rate_limit_window_seconds: int = Field(
+        default=60,
+        description="Sliding window duration in seconds for rate limiting"
+    )
 
     # Observability & Structured Logging
     log_level: str = Field(default="INFO", description="Standard logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)")

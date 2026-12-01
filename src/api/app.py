@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.core.config import get_settings
 from src.core.logging import setup_logging, get_logger
 from src.core.middleware import RequestLoggingMiddleware
+from src.core.ratelimit import RateLimitMiddleware, SlidingWindowRateLimiter
 from src.core.exceptions import register_exception_handlers
 from src.core.neo4j import get_neo4j_pool
 from src.api.routes.health import router as health_router
@@ -58,17 +59,37 @@ def create_app() -> FastAPI:
     # 1. Register Centralized Exception Handlers
     register_exception_handlers(app)
 
-    # 2. Attach Custom Observability & Request Logging Middleware
+    # 2. Attach Sliding-Window Rate Limiting Middleware (inner to logging so 429s are logged)
+    rate_limiter = SlidingWindowRateLimiter(
+        general_limit=settings.rate_limit_requests_per_minute,
+        heavy_limit=settings.rate_limit_gnn_per_minute,
+        window_seconds=settings.rate_limit_window_seconds,
+    )
+    app.state.rate_limiter = rate_limiter
+    app.add_middleware(
+        RateLimitMiddleware,
+        limiter=rate_limiter,
+        enabled=settings.rate_limit_enabled,
+    )
+
+    # 3. Attach Custom Observability & Request Logging Middleware
     app.add_middleware(RequestLoggingMiddleware, header_name=settings.request_id_header)
 
-    # 3. Attach CORS Middleware
+    # 4. Attach CORS Middleware
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins if isinstance(settings.cors_origins, list) else [settings.cors_origins],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=[settings.request_id_header, "X-Process-Time-Ms"],
+        expose_headers=[
+            settings.request_id_header,
+            "X-Process-Time-Ms",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After",
+        ],
     )
 
     # 4. Mount System Routers
