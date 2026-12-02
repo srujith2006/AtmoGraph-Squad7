@@ -13,6 +13,7 @@ from src.core.config import get_settings
 from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, PayloadValidationError
 from src.core.neo4j import get_neo4j_pool
+from src.utils.sanitizer import detect_injection_threats, sanitize_text
 from src.schemas.graph import (
     DisruptionSeverity,
     NodeType,
@@ -150,6 +151,27 @@ async def ingest_nlp_entities(
         raise PayloadValidationError(
             message="Article text cannot be empty.",
             details={"field": "article"}
+        )
+
+    # Reject explicit destructive Cypher injection payloads and sanitize XSS/HTML tags
+    for field_name, raw_val in (("title", payload.title), ("article", payload.article)):
+        threats = detect_injection_threats(raw_val)
+        if "cypher_injection" in threats:
+            logger.warning(f"Blocked suspected Cypher injection in NLP field '{field_name}'")
+            raise PayloadValidationError(
+                message=f"Unsafe Cypher query pattern detected in '{field_name}'.",
+                details={"field": field_name, "threats": threats},
+            )
+
+    payload.article = sanitize_text(payload.article)
+    if payload.title:
+        payload.title = sanitize_text(payload.title, max_length=300)
+    if payload.source:
+        payload.source = sanitize_text(payload.source, max_length=150)
+    if not payload.article:
+        raise PayloadValidationError(
+            message="Article text contains no valid content after sanitization.",
+            details={"field": "article"},
         )
 
     # Determine dominant severity from detected risks

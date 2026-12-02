@@ -19,6 +19,7 @@ networkx>=3.2.0
 # Security & Authentication (Day 15+)
 pyjwt>=2.8.0
 python-multipart>=0.0.9
+bandit>=1.7.8
 
 # Testing & Quality Assurance
 pytest>=8.0.0

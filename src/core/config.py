@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     api_prefix: str = Field(default="/api/v1", description="Global REST API route prefix")
 
     # Network / Host
-    host: str = Field(default="0.0.0.0", description="Bind IP address")
+    host: str = Field(default="127.0.0.1", description="Bind IP address")
     port: int = Field(default=8000, description="Listening TCP port")
 
     # Security & CORS
