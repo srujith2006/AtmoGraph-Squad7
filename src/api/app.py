@@ -75,13 +75,15 @@ def create_app() -> FastAPI:
     # 3. Attach Custom Observability & Request Logging Middleware
     app.add_middleware(RequestLoggingMiddleware, header_name=settings.request_id_header)
 
-    # 4. Attach CORS Middleware
+    # 4. Attach Hardened CORS Middleware
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins if isinstance(settings.cors_origins, list) else [settings.cors_origins],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origin_regex=settings.cors_origin_regex,
+        allow_credentials=settings.cors_allow_credentials,
+        allow_methods=settings.cors_allowed_methods,
+        allow_headers=settings.cors_allowed_headers,
+        max_age=600,
         expose_headers=[
             settings.request_id_header,
             "X-Process-Time-Ms",

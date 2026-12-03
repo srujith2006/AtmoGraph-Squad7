@@ -4,18 +4,22 @@ Loads environment variables with type validation, defaults, and cached access.
 """
 
 from functools import lru_cache
-from typing import List, Union
+from typing import List, Optional, Union
 import json
 import os
 
 try:
     from pydantic_settings import BaseSettings, SettingsConfigDict
-    from pydantic import Field, field_validator
+    from pydantic import Field, field_validator, model_validator
 except ImportError:  # pragma: no cover
     # Graceful fallback if pydantic-settings is not yet installed in clean environment
     from pydantic import BaseModel as BaseSettings, Field  # type: ignore
     SettingsConfigDict = dict  # type: ignore
     def field_validator(*args, **kwargs):  # type: ignore
+        def decorator(f):
+            return f
+        return decorator
+    def model_validator(*args, **kwargs):  # type: ignore
         def decorator(f):
             return f
         return decorator
@@ -32,7 +36,7 @@ class Settings(BaseSettings):
     api_prefix: str = Field(default="/api/v1", description="Global REST API route prefix")
 
     # Network / Host
-    host: str = Field(default="0.0.0.0", description="Bind IP address")
+    host: str = Field(default="127.0.0.1", description="Bind IP address")
     port: int = Field(default=8000, description="Listening TCP port")
 
     # Security & CORS
@@ -44,6 +48,22 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",
         ],
         description="Allowed CORS origin domains"
+    )
+    cors_allow_credentials: bool = Field(
+        default=True,
+        description="Allow credentials (Authorization/cookies) in CORS requests"
+    )
+    cors_allowed_methods: List[str] = Field(
+        default=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        description="Explicit HTTP methods permitted across CORS"
+    )
+    cors_allowed_headers: List[str] = Field(
+        default=["Authorization", "Content-Type", "X-API-Key", "X-Webhook-Secret", "X-Request-ID"],
+        description="Explicit HTTP request headers permitted across CORS"
+    )
+    cors_origin_regex: Optional[str] = Field(
+        default=None,
+        description="Optional strict regex pattern for dynamic HTTPS preview origins"
     )
     jwt_secret_key: str = Field(
         default="atmograph-secret-jwt-key-squad7-2026",
@@ -106,6 +126,28 @@ class Settings(BaseSettings):
                     pass
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @model_validator(mode="after")
+    def validate_cors_security(self) -> "Settings":
+        """Enforce strict CORS origin whitelist rules against wildcard credential exposure."""
+        origins = self.cors_origins if isinstance(self.cors_origins, list) else [self.cors_origins]
+        normalized: List[str] = []
+        for origin in origins:
+            cleaned = origin.strip().rstrip("/")
+            if cleaned == "*":
+                if self.cors_allow_credentials:
+                    raise ValueError(
+                        "Wildcard '*' CORS origin cannot be combined with cors_allow_credentials=True."
+                    )
+                normalized.append(cleaned)
+                continue
+            if not (cleaned.startswith("http://") or cleaned.startswith("https://")):
+                raise ValueError(
+                    f"Invalid CORS origin '{origin}': must specify an explicit http:// or https:// scheme."
+                )
+            normalized.append(cleaned)
+        self.cors_origins = normalized
+        return self
 
     @field_validator("api_keys", mode="before")
     @classmethod
