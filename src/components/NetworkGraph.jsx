@@ -90,6 +90,8 @@ export default function NetworkGraph({
   onAfterMutation,
   prediction,
   onPredictionUpdate,
+  reroutePath = null,
+  onPreviewReroute,
   searchQuery = '',
   onOpenNlpSimulator,
   wsSocket,
@@ -157,7 +159,7 @@ export default function NetworkGraph({
   }, [nodes, searchQuery, criticalPathSet]);
 
   const decoratedEdges = useMemo(() => {
-    return edges.map((edge) => {
+    const baseEdges = edges.map((edge) => {
       const isCrit = criticalEdgePairs.has(`${edge.source}->${edge.target}`);
       if (!isCrit) return edge;
       return {
@@ -170,7 +172,29 @@ export default function NetworkGraph({
         },
       };
     });
-  }, [edges, criticalEdgePairs]);
+
+    if (reroutePath && reroutePath.length >= 2) {
+      for (let i = 0; i < reroutePath.length - 1; i++) {
+        const src = reroutePath[i];
+        const dst = reroutePath[i + 1];
+        baseEdges.push({
+          id: `reroute-${src}-${dst}-${i}`,
+          source: src,
+          target: dst,
+          animated: true,
+          label: 'AI Reroute Bypass',
+          style: {
+            stroke: '#10b981',
+            strokeWidth: 3,
+            strokeDasharray: '6 4',
+          },
+          labelStyle: { fill: '#047857', fontWeight: 700, fontSize: 10 },
+        });
+      }
+    }
+
+    return baseEdges;
+  }, [edges, criticalEdgePairs, reroutePath]);
 
   const handleSimulateDisruption = async () => {
     if (!selectedNode) return;
@@ -607,8 +631,14 @@ export default function NetworkGraph({
         </div>
       </div>
 
-      {/* Live 30/60/90-Day GNN Forecast Panel */}
-      <GnnForecastPanel prediction={prediction} nodes={nodes} />
+      {/* Live 30/60/90-Day GNN Forecast & Rerouting Panel */}
+      <GnnForecastPanel
+        prediction={prediction}
+        nodes={nodes}
+        edges={edges}
+        reroutePath={reroutePath}
+        onPreviewReroute={onPreviewReroute}
+      />
     </div>
   );
 }

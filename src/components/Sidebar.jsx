@@ -4,6 +4,7 @@ import {
   Network,
   Building2,
   AlertOctagon,
+  Database,
   Settings,
   Activity,
   X,
@@ -13,7 +14,8 @@ const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'network', label: 'Supply Chain Network', icon: Network },
   { id: 'suppliers', label: 'Suppliers', icon: Building2 },
-  { id: 'risk', label: 'Risk Overview', icon: AlertOctagon },
+  { id: 'risk', label: 'Risk & Bottlenecks', icon: AlertOctagon },
+  { id: 'neo4j', label: 'Neo4j & Routes', icon: Database },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 

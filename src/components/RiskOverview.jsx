@@ -1,18 +1,22 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AlertOctagon,
   ShieldAlert,
   ShieldCheck,
   Newspaper,
   Cpu,
+  Flame,
 } from 'lucide-react';
 import GnnForecastPanel from './GnnForecastPanel';
 
 export default function RiskOverview({
   nodes = [],
+  edges = [],
   liveMetrics = null,
   alerts = [],
   prediction = null,
+  reroutePath = null,
+  onPreviewReroute,
   onOpenNlpSimulator,
   onTriggerNodeForecast,
 }) {
@@ -22,6 +26,45 @@ export default function RiskOverview({
     return ['medium', 'moderate', 'high', 'critical'].includes(r);
   }).length;
 
+  // Compute Week 4 Bottleneck Score (0-100) from risk severity + degree centrality
+  const bottleneckRanked = useMemo(() => {
+    const degreeMap = {};
+    edges.forEach((e) => {
+      degreeMap[e.source] = (degreeMap[e.source] || 0) + 1;
+      degreeMap[e.target] = (degreeMap[e.target] || 0) + 1;
+    });
+
+    const riskWeights = {
+      critical: 60,
+      high: 45,
+      medium: 28,
+      moderate: 25,
+      low: 10,
+    };
+
+    return nodes
+      .map((node) => {
+        const riskLower = String(node.data?.riskFactor || 'low').toLowerCase();
+        const degree = degreeMap[node.id] || 1;
+        const statusBonus =
+          node.data?.status === 'Disrupted'
+            ? 20
+            : node.data?.status === 'Degraded'
+            ? 10
+            : 0;
+        const score = Math.min(
+          100,
+          (riskWeights[riskLower] ?? 10) + degree * 7 + statusBonus
+        );
+        return {
+          ...node,
+          degree,
+          bottleneckScore: score,
+        };
+      })
+      .sort((a, b) => b.bottleneckScore - a.bottleneckScore);
+  }, [nodes, edges]);
+
   return (
     <div className="space-y-6">
       {/* Risk Banner */}
@@ -30,14 +73,14 @@ export default function RiskOverview({
           <div className="flex items-center space-x-2 text-indigo-600 mb-1">
             <ShieldAlert className="w-4 h-4" />
             <span className="text-xs font-bold uppercase tracking-wider">
-              Live Ripple Risk Index
+              Live Ripple Risk &amp; Bottleneck Index
             </span>
           </div>
           <h3 className="text-lg font-bold text-slate-900">
-            Network Vulnerability Matrix &amp; NLP Alerts
+            Network Vulnerability &amp; Bottleneck Scoring Matrix
           </h3>
           <p className="text-xs text-slate-500 max-w-xl mt-1">
-            Real-time evaluation of graph nodes, ingested geopolitical/weather incidents, and multi-hop GNN delay projections.
+            Ranks single-point-of-failure bottlenecks combining node degree centrality, ingested NLP incidents, and multi-hop GNN delay severity.
           </p>
         </div>
 
@@ -67,6 +110,66 @@ export default function RiskOverview({
               <span>Ingest News Alert</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Top Bottleneck Facilities */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Flame className="w-4 h-4 text-rose-500" />
+            <h4 className="text-sm font-bold text-slate-900">
+              Top Structural Bottleneck Hubs (Degree &times; Risk Score)
+            </h4>
+          </div>
+          <span className="text-xs text-slate-400">Predictive ML Ranking</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {bottleneckRanked.slice(0, 3).map((item, idx) => (
+            <div
+              key={item.id}
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-500">#{idx + 1} Bottleneck</span>
+                <span
+                  className={`font-extrabold tabular-nums ${
+                    item.bottleneckScore >= 70
+                      ? 'text-rose-600'
+                      : item.bottleneckScore >= 45
+                      ? 'text-amber-600'
+                      : 'text-emerald-600'
+                  }`}
+                >
+                  {item.bottleneckScore}/100
+                </span>
+              </div>
+              <div className="text-xs font-bold text-slate-900 truncate">
+                {item.data.name}
+              </div>
+              <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${
+                    item.bottleneckScore >= 70
+                      ? 'bg-rose-500'
+                      : item.bottleneckScore >= 45
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                  }`}
+                  style={{ width: `${item.bottleneckScore}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>{item.degree} connected lanes</span>
+                <button
+                  onClick={() => onTriggerNodeForecast?.(item.id, 'CRITICAL')}
+                  className="font-semibold text-indigo-600 hover:text-indigo-800"
+                >
+                  Simulate &rarr;
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -135,14 +238,14 @@ export default function RiskOverview({
               <tr>
                 <th className="px-4 py-3">Node Name &amp; Type</th>
                 <th className="px-4 py-3">Location</th>
-                <th className="px-4 py-3">Capacity</th>
+                <th className="px-4 py-3">Bottleneck Score</th>
                 <th className="px-4 py-3">Lead Time</th>
                 <th className="px-4 py-3">Vulnerability Level</th>
                 <th className="px-4 py-3">Cascade Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {nodes.map((node) => {
+              {bottleneckRanked.map((node) => {
                 const risk = String(node.data?.riskFactor || 'Low');
                 const rLower = risk.toLowerCase();
                 const isHigh = rLower === 'high' || rLower === 'critical';
@@ -154,7 +257,9 @@ export default function RiskOverview({
                       <div className="text-[11px] text-slate-500">{node.data.nodeType}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{node.data.location}</td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">{node.data.capacity}</td>
+                    <td className="px-4 py-3 font-bold tabular-nums text-slate-800">
+                      {node.bottleneckScore}/100
+                    </td>
                     <td className="px-4 py-3 text-slate-600 tabular-nums">{node.data.leadTime}</td>
                     <td className="px-4 py-3">
                       <span
@@ -200,7 +305,13 @@ export default function RiskOverview({
       </div>
 
       {/* GNN Forecast Panel */}
-      <GnnForecastPanel prediction={prediction} nodes={nodes} />
+      <GnnForecastPanel
+        prediction={prediction}
+        nodes={nodes}
+        edges={edges}
+        reroutePath={reroutePath}
+        onPreviewReroute={onPreviewReroute}
+      />
     </div>
   );
 }
