@@ -17,6 +17,8 @@ export default function Header({
   searchQuery = '',
   setSearchQuery,
   wsStatus = 'connecting',
+  wsReconnectCount = 0,
+  onReconnectWs,
   alerts = [],
   onOpenNlpSimulator,
   onSelectTab,
@@ -60,8 +62,11 @@ export default function Header({
           Icon: Wifi,
         }
       : {
-          label: wsStatus === 'reconnecting' ? 'WS Reconnecting' : 'WS Offline',
-          cls: 'text-slate-600 bg-slate-100 border-slate-200',
+          label:
+            wsStatus === 'reconnecting'
+              ? `WS Retry #${Math.max(1, wsReconnectCount)}`
+              : 'WS Offline',
+          cls: 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100',
           Icon: WifiOff,
         };
 
@@ -122,13 +127,20 @@ export default function Header({
           </button>
         )}
 
-        {/* WebSocket Status Pill */}
-        <div
-          className={`hidden xl:flex items-center space-x-1.5 text-[11px] px-2.5 py-1 rounded-full border font-medium ${wsBadge.cls}`}
+        {/* WebSocket Status Pill with Manual Reconnect */}
+        <button
+          type="button"
+          onClick={() => onReconnectWs?.()}
+          title={
+            wsStatus === 'connected'
+              ? 'Real-time WebSocket stream connected (click to refresh)'
+              : 'Click to reconnect WebSocket immediately'
+          }
+          className={`hidden xl:flex items-center space-x-1.5 text-[11px] px-2.5 py-1 rounded-full border font-medium transition ${wsBadge.cls}`}
         >
           <wsBadge.Icon className="w-3 h-3" />
           <span>{wsBadge.label}</span>
-        </div>
+        </button>
 
         {/* Dynamic Backend Health Pill */}
         <div

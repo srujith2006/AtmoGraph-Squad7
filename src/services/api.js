@@ -1,15 +1,14 @@
 /**
- * AtmoGraph API & WebSocket Integration Service
+ * AtmoGraph API Integration & Data Export Service
  * Connects React UI to FastAPI REST, GNN Prediction, NLP Ingestion,
- * Auth, Telemetry Profiler, and Real-Time WebSocket endpoints.
+ * Graph Edges/Neo4j Sync, Auth, Telemetry Profiler, and WebSockets.
  */
 
+import { createRippleSocket } from './websocket';
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
-const WS_URL =
-  import.meta.env.VITE_WS_URL ||
-  (BASE_URL
-    ? BASE_URL.replace(/^http/, 'ws') + '/ws/ripple-stream'
-    : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/ripple-stream`);
+
+export { createRippleSocket };
 
 async function safeJsonFetch(url, options = {}) {
   const res = await fetch(url, options);
@@ -59,6 +58,16 @@ export async function fetchGraphTopology() {
   } catch (err) {
     console.warn('Failed to fetch live topology from backend, using fallback:', err);
     return null;
+  }
+}
+
+export async function fetchGraphEdges() {
+  try {
+    const { data } = await safeJsonFetch(`${BASE_URL}/api/v1/graph/edges`);
+    return data;
+  } catch (err) {
+    console.warn('Failed to fetch shipping route edges:', err);
+    return [];
   }
 }
 
@@ -191,100 +200,14 @@ export async function fetchCurrentUserProfile(token) {
   return data;
 }
 
-/**
- * Create a resilient WebSocket connection to /ws/ripple-stream with
- * exponential backoff reconnection and heartbeat pings.
- */
-export function createRippleSocket({ onMessage, onStatusChange }) {
-  let ws = null;
-  let closedByUser = false;
-  let retryAttempt = 0;
-  let reconnectTimer = null;
-  let heartbeatTimer = null;
-
-  const clientId = `ui-${Math.random().toString(36).slice(2, 8)}`;
-
-  function clearTimers() {
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    reconnectTimer = null;
-    heartbeatTimer = null;
-  }
-
-  function connect() {
-    if (closedByUser) return;
-    onStatusChange?.('connecting');
-
-    try {
-      ws = new WebSocket(`${WS_URL}?client_id=${clientId}`);
-    } catch {
-      scheduleReconnect();
-      return;
-    }
-
-    ws.onopen = () => {
-      retryAttempt = 0;
-      onStatusChange?.('connected');
-      heartbeatTimer = setInterval(() => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'ping' }));
-        }
-      }, 25000);
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const parsed = JSON.parse(event.data);
-        if (parsed?.type !== 'pong') {
-          onMessage?.(parsed);
-        }
-      } catch {
-        // ignore non-JSON frames
-      }
-    };
-
-    ws.onclose = () => {
-      clearTimers();
-      if (!closedByUser) {
-        onStatusChange?.('reconnecting');
-        scheduleReconnect();
-      } else {
-        onStatusChange?.('disconnected');
-      }
-    };
-
-    ws.onerror = () => {
-      ws?.close();
-    };
-  }
-
-  function scheduleReconnect() {
-    if (closedByUser) return;
-    const delay = Math.min(15000, 1000 * Math.pow(2, retryAttempt));
-    retryAttempt += 1;
-    reconnectTimer = setTimeout(connect, delay);
-  }
-
-  connect();
-
-  return {
-    sendRippleTrigger(nodeId, severity = 'CRITICAL') {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(
-          JSON.stringify({
-            type: 'simulate_ripple',
-            node_id: nodeId,
-            severity,
-          })
-        );
-        return true;
-      }
-      return false;
-    },
-    close() {
-      closedByUser = true;
-      clearTimers();
-      ws?.close();
-    },
-  };
+export function triggerBrowserDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }

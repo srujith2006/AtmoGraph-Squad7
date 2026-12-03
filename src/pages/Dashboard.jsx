@@ -4,6 +4,7 @@ import SummaryCard from '../components/SummaryCard';
 import NetworkGraph, { applyEchelonLayout } from '../components/NetworkGraph';
 import SuppliersView from '../components/SuppliersView';
 import RiskOverview from '../components/RiskOverview';
+import Neo4jRoutesView from '../components/Neo4jRoutesView';
 import SettingsView from '../components/SettingsView';
 import NlpNewsModal from '../components/NlpNewsModal';
 import {
@@ -60,15 +61,18 @@ function buildMetricCards(data) {
 
 export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen }) {
   const [nodes, setNodes] = useState(() => applyEchelonLayout(initialNodes));
+  const [rawNodes, setRawNodes] = useState([]);
   const [edges, setEdges] = useState(initialEdges);
   const [metricsData, setMetricsData] = useState(null);
   const [metricCards, setMetricCards] = useState(defaultMetrics);
   const [alerts, setAlerts] = useState([]);
   const [prediction, setPrediction] = useState(null);
+  const [reroutePath, setReroutePath] = useState(null);
   const [isLiveApi, setIsLiveApi] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [wsStatus, setWsStatus] = useState('connecting');
+  const [wsReconnectCount, setWsReconnectCount] = useState(0);
   const [isNlpModalOpen, setIsNlpModalOpen] = useState(false);
   const wsRef = useRef(null);
 
@@ -82,6 +86,7 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
     ]);
 
     if (topo && topo.react_flow_nodes && topo.react_flow_nodes.length > 0) {
+      setRawNodes(topo.nodes || []);
       setNodes(applyEchelonLayout(topo.react_flow_nodes));
       setEdges(topo.react_flow_edges || []);
       setIsLiveApi(true);
@@ -125,10 +130,12 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
   useEffect(() => {
     const socket = createRippleSocket({
       onStatusChange: (status) => setWsStatus(status),
+      onReconnectAttempt: (attempt) => setWsReconnectCount(attempt),
       onMessage: (msg) => {
         if (
           msg?.type === 'ripple_prediction_broadcast' ||
-          msg?.type === 'node_risk_updated'
+          msg?.type === 'node_risk_updated' ||
+          msg?.type === 'ws_reconnected'
         ) {
           syncAllData();
         }
@@ -139,13 +146,19 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
   }, [syncAllData]);
 
   const handleNlpIngestSuccess = async (ingestRes, gnnPred) => {
-    if (gnnPred) setPrediction(gnnPred);
+    if (gnnPred) {
+      setPrediction(gnnPred);
+      setReroutePath(null);
+    }
     await syncAllData();
   };
 
   const handleTriggerNodeForecast = async (nodeId, severity = 'HIGH') => {
     const gnnPred = await runRipplePrediction(nodeId, severity);
-    if (gnnPred) setPrediction(gnnPred);
+    if (gnnPred) {
+      setPrediction(gnnPred);
+      setReroutePath(null);
+    }
   };
 
   return (
@@ -156,6 +169,8 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         wsStatus={wsStatus}
+        wsReconnectCount={wsReconnectCount}
+        onReconnectWs={() => wsRef.current?.reconnectNow?.()}
         alerts={alerts}
         onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
         onSelectTab={setActiveTab}
@@ -174,11 +189,26 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
         {activeTab === 'risk' && (
           <RiskOverview
             nodes={nodes}
+            edges={edges}
             liveMetrics={metricsData}
             alerts={alerts}
             prediction={prediction}
+            reroutePath={reroutePath}
+            onPreviewReroute={(path) => {
+              setReroutePath(path);
+              if (path) setActiveTab('network');
+            }}
             onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
             onTriggerNodeForecast={handleTriggerNodeForecast}
+          />
+        )}
+
+        {activeTab === 'neo4j' && (
+          <Neo4jRoutesView
+            nodes={nodes}
+            rawNodes={rawNodes}
+            onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
+            onSyncAll={syncAllData}
           />
         )}
 
@@ -211,7 +241,12 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
               onSyncTopology={syncAllData}
               onAfterMutation={refreshMetricsAndAlerts}
               prediction={prediction}
-              onPredictionUpdate={setPrediction}
+              onPredictionUpdate={(pred) => {
+                setPrediction(pred);
+                setReroutePath(null);
+              }}
+              reroutePath={reroutePath}
+              onPreviewReroute={setReroutePath}
               searchQuery={searchQuery}
               onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
               wsSocket={wsRef.current}
