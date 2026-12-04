@@ -4,10 +4,9 @@
 
 AtmoGraph is a graph-based global supply-chain analysis project designed to represent supply-chain entities, identify disruptions, and analyze relationships between different entities using Neo4j.
 
-The backend is developed using Python and Neo4j AuraDB. It supports automated data ingestion, JSON validation, entity identification, relationship creation, and risk information management.
+The backend is developed using Python and Neo4j AuraDB. It supports automated data ingestion, JSON validation, entity identification, relationship creation, duplicate detection, dynamic dataset discovery, and risk information management.
 
-**Branch:** `Srujith-backend`
-
+**Branch:** `Srujith-backend`  
 **Role:** Backend Developer
 
 ---
@@ -18,6 +17,7 @@ The backend is developed using Python and Neo4j AuraDB. It supports automated da
 - **Neo4j AuraDB** – Graph database
 - **Cypher** – Graph queries and relationship management
 - **JSON** – Data exchange between NLP processing and backend
+- **unittest** – Offline regression testing
 - **Git & GitHub** – Version control and collaboration
 
 ---
@@ -28,26 +28,52 @@ The backend is developed using Python and Neo4j AuraDB. It supports automated da
 AtmoGraph-Squad7/
 │
 ├── backend/
-│   ├── database/
-│   │   ├── connection.py
-│   │   ├── ingest.py
-│   │   └── article_ingest.py
-│   │
 │   ├── data/
-│   │   ├── mock_supply_chain.json
-│   │   └── articles/
-│   │       ├── sample_article.json
-│   │       ├── sample_article_old.json
-│   │       ├── test_no_ids.json
-│   │       └── team_output.json
+│   │   ├── articles/
+│   │   │   ├── team_output.json
+│   │   │   └── test_no_ids.json
+│   │   │
+│   │   ├── incoming/
+│   │   │   ├── article_dataset.json
+│   │   │   ├── team_dataset.json
+│   │   │   └── team_output_test.json
+│   │   │
+│   │   └── mock_supply_chain.json
 │   │
-│   └── utils/
-│       └── json_validator.py
+│   ├── database/
+│   │   ├── article_ingest.py
+│   │   ├── connection.py
+│   │   └── ingest.py
+│   │
+│   ├── tests/
+│   │   └── test_dynamic_ingest.py
+│   │
+│   ├── utils/
+│   │   └── json_validator.py
+│   │
+│   └── requirements.txt
 │
-├── .env.example
+├── .env
 ├── .gitignore
 └── README.md
 ```
+
+### Directory Responsibilities
+
+| Directory/File | Purpose |
+|---|---|
+| `database/connection.py` | Establishes and verifies Neo4j connectivity |
+| `database/ingest.py` | Handles initial supply-chain graph ingestion |
+| `database/article_ingest.py` | Handles article validation, processing, and Neo4j ingestion |
+| `utils/json_validator.py` | Validates article JSON structures and records |
+| `tests/test_dynamic_ingest.py` | Contains offline regression tests |
+| `data/articles/` | Stores the main dataset and reusable test fixtures |
+| `data/incoming/` | Receives dynamically generated JSON datasets |
+| `data/mock_supply_chain.json` | Initial mock supply-chain dataset |
+| `requirements.txt` | Python dependency list |
+| `.env` | Stores local database credentials |
+
+**Git tracking note:** The incoming directory is used for locally received or generated datasets. Temporary incoming JSON files should not be committed unless explicitly approved as shared project fixtures. The `.env` file must never be committed.
 
 ---
 
@@ -92,8 +118,7 @@ Created a mock supply-chain dataset in JSON format and implemented Python script
 - Studied the GMRID dataset structure and its article records.
 - Identified the required fields for backend processing.
 - Prepared a JSON structure containing article information, metadata, entities, relationships, and detected risks.
-- Updated `sample_article.json` to follow the GMRID format.
-- Preserved the previous sample JSON as `sample_article_old.json` for reference.
+- Preserved the previous sample JSON for reference during development.
 
 ### 5.2 GMRID JSON Structure
 
@@ -177,7 +202,7 @@ Implemented entity ID preparation in `article_ingest.py`.
 - Existing entity IDs are preserved where available.
 - Missing entity IDs are generated automatically.
 - Deterministic UUID generation is used based on entity information.
-- This allows the backend to process entities even when the input does not provide IDs.
+- Repeated entities can be recognized through stable identities.
 
 ### 5.5 Neo4j Article Ingestion
 
@@ -206,17 +231,15 @@ Implemented article metadata storage in Neo4j.
 - Stores important metadata fields separately for easier querying.
 - Preserves source severity independently from detected risk severity.
 - Handles optional metadata values, including `null` values.
-- Preserves original raw dataset information.
+- Preserves raw dataset information.
 
 ### 5.7 Transaction-Based Ingestion
 
-Implemented Neo4j managed transactions using `session.execute_write()`.
+Implemented Neo4j transactions for article processing.
 
-This ensures that database operations for an article are executed within a managed transaction.
-
-- Successful ingestion commits the changes.
-- Failed operations can trigger transaction rollback.
-- Helps prevent partially ingested article records.
+- Successful operations are committed through the transaction boundary.
+- Failed operations can trigger rollback.
+- Article-level processing helps prevent partially ingested records.
 
 ### 5.8 GMRID Article Testing
 
@@ -231,23 +254,13 @@ Test record:
 - Detected risk: Port congestion
 - Risk severity: HIGH
 
-Successful terminal output confirmed:
-
-- JSON syntax validation.
-- GMRID record validation.
-- Metadata validation.
-- Entity validation.
-- Relationship validation.
-- Detected risk validation.
-- Article creation in Neo4j.
-- Port and entity connections.
-- Risk-to-location relationship creation where resolvable.
+Successful terminal output confirmed article validation, metadata processing, entity preparation, and database ingestion.
 
 **Week 2 Result:** Successfully validated and ingested a GMRID article record into Neo4j AuraDB.
 
 ---
 
-## 6. Week 3 – Batch Ingestion and Knowledge Graph Visualization
+## 6. Week 3 – Dynamic Batch Ingestion and Backend Improvements
 
 ### 6.1 Batch JSON Validation
 
@@ -276,12 +289,12 @@ Tested the validator using the complete Main Tech dataset.
 
 ### 6.2 Batch Article Ingestion
 
-Reworked `article_ingest.py` to support batch processing of the Main Tech JSON output.
+Updated `article_ingest.py` to support batch processing of the Main Tech JSON output.
 
 Implemented:
 
 - Loading the complete JSON dataset.
-- Validating all records before ingestion.
+- Validating records before ingestion.
 - Processing multiple article records.
 - Creating Article nodes.
 - Creating and connecting entity nodes.
@@ -290,7 +303,6 @@ Implemented:
 - Creating relationships when endpoints can be resolved.
 - Reporting unresolved or ambiguous relationships.
 - Tracking successful and failed records.
-- Neo4j connection verification.
 - Transaction-based processing for individual article records.
 
 ### 6.3 Main Tech Dataset Integration
@@ -299,30 +311,7 @@ Integrated the latest JSON output supplied by the Main Tech teammate.
 
 The dataset contained 1,147 article records with extracted entities, relationships, metadata, and risk information.
 
-The backend was adapted to process this batch structure without requiring individual article ingestion.
-
-### 6.4 Batch Ingestion Testing
-
-Executed:
-
-```powershell
-python backend/database/article_ingest.py
-```
-
-**Final Terminal Output:**
-
-```text
-========== INGESTION SUMMARY ==========
-
-Total records: 1147
-Successful records: 1147
-Failed records: 0
-Relationship/location warnings: 467
-
-BATCH INGESTION COMPLETED.
-```
-
-**Final Results:**
+**Batch Ingestion Result:**
 
 | Metric | Result |
 |---|---:|
@@ -331,185 +320,131 @@ BATCH INGESTION COMPLETED.
 | Failed records | 0 |
 | Relationship/location warnings | 467 |
 
-All 1,147 records were processed successfully.
+All 1,147 records were processed successfully. Relationship and location warnings represent endpoints that could not be confidently resolved; they do not represent failed article records.
 
-The warnings represent relationships or locations that could not be confidently resolved. They do not represent failed article records.
+### 6.4 Dynamic JSON File Discovery
 
-Further improvements to entity resolution and relationship accuracy are planned.
+Implemented automatic JSON file discovery in `article_ingest.py`.
 
-### 6.5 Neo4j Knowledge Graph Visualization
+Features include:
 
-Verified the ingested graph using Neo4j AuraDB Query.
+- Automatically discovers eligible JSON files in `backend/data/incoming`.
+- Supports multiple JSON files in one execution.
+- Processes files in a predictable sorted order.
+- Excludes test, fixture, sample, backup, and old-copy filenames from automatic discovery.
+- Supports explicitly supplied JSON file paths.
+- Falls back to `team_output.json` when no eligible incoming files are available.
+- Provides a validation-only mode that does not connect to Neo4j.
 
-Used Cypher queries to visualize nodes and their relationships.
+**Multiple-file validation test:**
 
-**Complete Graph Visualization:**
+| Dataset | Records |
+|---|---:|
+| `article_dataset.json` | 1 |
+| `team_dataset.json` | 1,147 |
+| **Total** | **1,148** |
 
-```cypher
-MATCH (n)-[r]->(m)
-RETURN n, r, m
-LIMIT 200;
-```
+**Result:** Successfully discovered and validated two eligible JSON files containing 1,148 valid article records.
 
-**Article-Related Graph:**
+### 6.5 Entity Resolution Improvements
 
-```cypher
-MATCH (a:Article)-[r]->(n)
-RETURN a, r, n
-LIMIT 100;
-```
+Improved endpoint resolution to avoid incorrectly creating or connecting entities.
 
-**Detected Risk Connections:**
+Implemented:
 
-```cypher
-MATCH (a:Article)-[r:HAS_DETECTED_RISK]->(risk)
-RETURN a, r, risk
-LIMIT 100;
-```
+- Normalized entity-name matching.
+- Input entity ID matching.
+- Risk endpoint matching.
+- Stable entity identity handling.
+- Duplicate candidate elimination.
+- Ambiguity detection.
+- Unmatched endpoint detection.
 
-**Graph Schema Visualization:**
+The resolver returns one of three statuses:
 
-```cypher
-CALL db.schema.visualization();
-```
-
-These queries allow inspection of article nodes, entity connections, detected risks, and graph relationships directly in Neo4j.
-
-**Week 3 Result:** Successfully validated and processed all 1,147 GMRID article records into Neo4j AuraDB with zero failed records. Verified the resulting knowledge graph through Neo4j visualization.
-
----
-
-## 7. Current Backend Capabilities
-
-| Feature | Status |
+| Status | Meaning |
 |---|---|
-| Neo4j AuraDB connection | Completed |
-| Supply-chain graph creation | Completed |
-| Mock supply-chain data ingestion | Completed |
-| GMRID JSON input support | Completed |
-| JSON syntax validation | Completed |
-| Batch JSON validation | Completed |
-| Metadata validation | Completed |
-| Entity validation | Completed |
-| Relationship validation | Completed |
-| Risk validation | Completed |
-| Automatic entity ID generation | Implemented |
-| Article node ingestion | Tested |
-| Port and entity ingestion | Tested |
-| Risk information ingestion | Tested |
-| Article-to-entity connections | Tested |
-| Transaction-based ingestion | Implemented |
-| GMRID sample article integration | Tested |
-| 1,147-record batch ingestion | Completed |
-| Neo4j graph visualization | Verified |
-| Entity resolution improvements | Planned |
-| Dynamic JSON file discovery | Planned |
-| Duplicate article detection | Planned |
-| Live news/API integration | Planned |
-| Backend API integration | Planned |
+| `resolved` | Exactly one matching entity or risk was found |
+| `ambiguous` | Multiple distinct matching candidates were found |
+| `unmatched` | No matching candidate was found |
 
----
+**Entity resolution test results:**
 
-## 8. Running the Backend
+| Test case | Expected | Actual |
+|---|---|---|
+| Chennai | resolved | resolved |
+| Singapore | ambiguous | ambiguous |
+| Unknown City | unmatched | unmatched |
+| Port congestion | resolved | resolved |
 
-### Step 1: Install Dependencies
+**Result:** 4 out of 4 entity resolution tests passed.
 
-```powershell
-pip install neo4j python-dotenv certifi
-```
+Ambiguous and unmatched endpoints are not automatically converted into guessed entities.
 
-### Step 2: Configure Environment Variables
+### 6.6 Duplicate Article Detection
 
-Create a `.env` file in the project root using `.env.example` as a reference.
+Implemented article identity and duplicate detection using deterministic article keys and content fingerprints.
 
-Configure:
+The backend uses:
 
-```env
-NEO4J_URI=your_neo4j_uri
-NEO4J_USERNAME=your_neo4j_username
-NEO4J_PASSWORD=your_neo4j_password
-```
+- Source and record ID for article identity.
+- Normalized article text and metadata date for content fingerprinting.
+- Payload fingerprints to identify changes in the complete input.
+- Article key aliases to maintain identity references.
+- ArticleEvidence nodes to preserve source-payload evidence.
 
-Do not commit the `.env` file to GitHub.
+Supported ingestion outcomes include:
 
-### Step 3: Configure SSL Certificate Path
+| Status | Meaning |
+|---|---|
+| `inserted` | New article inserted |
+| `already_existing` | Existing article with unchanged payload |
+| `updated` | Existing article with changed payload |
+| `rejected_duplicate` | Same article content detected under a different record ID |
 
-For PowerShell:
+**Duplicate detection tests:**
 
-```powershell
-$env:SSL_CERT_FILE = python -c "import certifi; print(certifi.where())"
-```
+| Test scenario | Expected result | Actual result |
+|---|---|---|
+| Same article with same ID | `already_existing` | Passed |
+| Same article with different ID | `rejected_duplicate` | Passed |
+| Same ID with changed article content | `updated` | Passed |
 
-### Step 4: Validate the Complete Article Dataset
+All three duplicate-handling scenarios passed.
 
-```powershell
-python backend/utils/json_validator.py backend/data/articles/team_output.json
-```
+### 6.7 Transaction Rollback Testing
 
-### Step 5: Run Batch Ingestion
+Tested ingestion operations using explicit Neo4j transactions followed by rollback.
 
-```powershell
-python backend/database/article_ingest.py
-```
+Verified:
 
-The default input file is:
+- Article insertion operations can execute inside a transaction.
+- Duplicate detection works within a transaction.
+- Article update handling works within a transaction.
+- Test changes can be rolled back explicitly.
+- No permanent test records are created by these rollback tests.
 
-`backend/data/articles/team_output.json`
+**Result:** Transaction rollback tests completed successfully.
 
-### Step 6: Verify Data in Neo4j AuraDB
+### 6.8 Legacy Article Compatibility
 
-Connect to the database and execute:
+Investigated the existing Neo4j graph to verify compatibility between the older article records and the newer ingestion implementation.
 
-```cypher
-MATCH (n)
-RETURN labels(n) AS NodeTypes, count(n) AS Total
-ORDER BY Total DESC;
-```
+Existing graph inspection identified:
 
-To inspect relationships:
+| Property | Existing records |
+|---|---:|
+| Total Article nodes | 1,147 |
+| Unique record IDs | 1,147 |
+| Records with source | 1,147 |
+| Records with text | 1,147 |
+| Records with metadata JSON | 1,147 |
+| Records with original JSON | 0 |
+| Records with article key | 0 |
+| Records with content fingerprint | 0 |
 
-```cypher
-MATCH ()-[r]->()
-RETURN type(r) AS RelationshipType, count(r) AS Total
-ORDER BY Total DESC;
-```
+All 1,147 existing articles use the source `GMRID_v3-test.csv` and have unique record IDs.
 
-To visualize the graph schema:
+The newer ingestion implementation was tested against two existing records:
 
-```cypher
-CALL db.schema.visualization();
-```
-
----
-
-## 9. Current Development Status
-
-Week 1 focused on graph database foundations, including Neo4j AuraDB configuration, supply-chain graph design, and automated mock data ingestion.
-
-Week 2 focused on GMRID JSON integration, article-level validation, entity processing, relationship creation, and detected risk management.
-
-Week 3 focused on adapting the backend to the latest Main Tech batch JSON output. The validator successfully validated all 1,147 records, and the updated article ingestion pipeline processed all 1,147 records with zero failures. The resulting knowledge graph was also explored using Neo4j visualization queries.
-
-The next development phase focuses on making the backend more dynamic, improving entity resolution accuracy, detecting duplicate articles, and supporting continuous knowledge graph updates.
-
----
-
-## 10. Future Improvements
-
-- Implement dynamic JSON file discovery and ingestion.
-- Improve entity resolution using normalization and alias matching.
-- Reduce unresolved and ambiguous relationship warnings.
-- Implement duplicate article detection.
-- Support continuous Neo4j graph updates.
-- Introduce confidence-aware risk processing.
-- Integrate live supply-chain news through reliable APIs.
-- Integrate dynamically generated NLP outputs.
-- Support prediction-related data in the graph.
-- Develop backend APIs for frontend integration.
-- Improve graph-based supply-chain risk analysis.
-
----
-
-**AtmoGraph – Backend Development**
-
-*Python | Neo4j AuraDB | Cypher | JSON | Knowledge Graphs*
+| Record ID | Ingestion status | Matching Article nodes
