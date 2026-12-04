@@ -50,6 +50,13 @@ async def check_neo4j_health():
     return await pool.check_health()
 
 
+@router.get("/cache", status_code=status.HTTP_200_OK)
+async def check_cache_health():
+    """Diagnostic probe reporting L1 LRU and L2 Redis topology cache telemetry."""
+    from src.services.cache import get_topology_cache
+    return get_topology_cache().get_metrics()
+
+
 @router.get("/test-error", include_in_schema=False)
 async def trigger_test_error(
     error_type: str = Query("custom", description="Type of error to trigger: custom | notfound | database | unhandled")

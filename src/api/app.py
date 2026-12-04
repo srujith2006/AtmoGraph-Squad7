@@ -11,6 +11,7 @@ from src.core.middleware import RequestLoggingMiddleware
 from src.core.ratelimit import RateLimitMiddleware, SlidingWindowRateLimiter
 from src.core.exceptions import register_exception_handlers
 from src.core.neo4j import get_neo4j_pool
+from src.services.cache import get_topology_cache
 from src.api.routes.health import router as health_router
 from src.api.routes.graph import router as graph_router
 from src.api.routes.nlp import router as nlp_router
@@ -31,11 +32,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         f"Starting {settings.app_name} v{settings.app_version} [{settings.environment}]",
         extra={"environment": settings.environment, "debug": settings.debug}
     )
-    # Initialize Neo4j connection pool with resilient fallback
+    # Initialize Neo4j connection pool and dual-tier LRU/Redis cache with resilient fallback
     pool = get_neo4j_pool()
     await pool.connect(max_retries=1, initial_delay=0.1)
+    cache = get_topology_cache()
+    await cache.initialize()
     yield
     logger.info(f"Shutting down {settings.app_name}")
+    await cache.shutdown()
     await pool.close()
 
 
@@ -91,6 +95,7 @@ def create_app() -> FastAPI:
             "X-RateLimit-Remaining",
             "X-RateLimit-Reset",
             "Retry-After",
+            "X-Cache",
         ],
     )
 

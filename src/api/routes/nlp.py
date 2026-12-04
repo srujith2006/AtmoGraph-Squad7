@@ -13,6 +13,7 @@ from src.core.config import get_settings
 from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, PayloadValidationError
 from src.core.neo4j import get_neo4j_pool
+from src.services.cache import get_topology_cache
 from src.utils.sanitizer import detect_injection_threats, sanitize_text
 from src.schemas.graph import (
     DisruptionSeverity,
@@ -277,6 +278,9 @@ async def ingest_nlp_entities(
         matched_nodes=[m.model_dump() for m in matched_impacts],
         entities=[e.model_dump() for e in payload.entities],
     )
+
+    # 4. Invalidate cached topology/metrics so dashboards observe the updated disruption state
+    await get_topology_cache().invalidate_topology()
 
     logger.info(
         f"NLP disruption alert processed: {alert_id} - matched {len(matched_impacts)} nodes [neo4j={neo4j_result['mode']}]",

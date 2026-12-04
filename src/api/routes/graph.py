@@ -6,10 +6,11 @@ and simulation of upstream disruptions for interactive frontend testing.
 
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
 from src.core.exceptions import EntityNotFoundError
+from src.services.cache import build_cache_key, get_topology_cache
 from src.services.synthetic_generator import SyntheticSupplyChainGenerator
 from src.schemas.graph import (
     NodeType,
@@ -332,95 +333,160 @@ class SimulateDisruptionRequest(BaseModel):
     delay_added_days: float = Field(default=12.0, ge=1.0, description="Transit delay to inject on connected routes")
 
 
+_CACHE_HEADER_LABELS: Dict[str, str] = {
+    "l1_lru": "HIT-L1-LRU",
+    "l2_redis": "HIT-L2-REDIS",
+    "miss": "MISS",
+    "bypass": "BYPASS",
+}
+
+
+def _apply_cache_header(response: Optional[Response], source: str) -> None:
+    """Attach X-Cache observability header indicating L1/L2 cache hit or miss."""
+    if response is not None:
+        response.headers["X-Cache"] = _CACHE_HEADER_LABELS.get(source, source.upper())
+
+
 # ==============================================================================
 # Route Endpoints
 # ==============================================================================
 
 @router.get("/topology", response_model=SupplyChainGraphTopology, status_code=status.HTTP_200_OK)
-async def get_graph_topology() -> SupplyChainGraphTopology:
+async def get_graph_topology(response: Response) -> SupplyChainGraphTopology:
     """Retrieve full supply chain topology formatted for both D3.js and React Flow canvas."""
-    return SupplyChainGraphTopology.from_nodes_and_edges(
-        nodes=list(_MOCK_NODES.values()),
-        edges=list(_MOCK_EDGES.values())
-    )
+    cache = get_topology_cache()
+
+    def _build_topology() -> Dict[str, Any]:
+        topology = SupplyChainGraphTopology.from_nodes_and_edges(
+            nodes=list(_MOCK_NODES.values()),
+            edges=list(_MOCK_EDGES.values()),
+        )
+        return topology.model_dump(mode="json")
+
+    payload, source = await cache.get_or_set("topology:full", _build_topology)
+    _apply_cache_header(response, source)
+    return SupplyChainGraphTopology.model_validate(payload)
 
 
 @router.get("/nodes", response_model=List[SupplyChainNode], status_code=status.HTTP_200_OK)
 async def list_graph_nodes(
+    response: Response,
     node_type: Optional[NodeType] = Query(None, description="Filter by node classification"),
     risk_level: Optional[RiskLevel] = Query(None, description="Filter by risk rating"),
     country: Optional[str] = Query(None, description="Filter by country of operation"),
     status: Optional[NodeStatus] = Query(None, description="Filter by operational status"),
 ) -> List[SupplyChainNode]:
     """List supply chain nodes with optional filtering."""
-    results = list(_MOCK_NODES.values())
-    if node_type:
-        results = [n for n in results if n.node_type == node_type]
-    if risk_level:
-        results = [n for n in results if n.risk_level == risk_level]
-    if country:
-        results = [n for n in results if n.country.lower() == country.lower()]
-    if status:
-        results = [n for n in results if n.status == status]
-    return results
+    cache = get_topology_cache()
+    cache_key = build_cache_key(
+        "nodes",
+        node_type=node_type,
+        risk_level=risk_level,
+        country=country.lower() if country else None,
+        status=status,
+    )
+
+    def _load_nodes() -> List[Dict[str, Any]]:
+        results = list(_MOCK_NODES.values())
+        if node_type:
+            results = [n for n in results if n.node_type == node_type]
+        if risk_level:
+            results = [n for n in results if n.risk_level == risk_level]
+        if country:
+            results = [n for n in results if n.country.lower() == country.lower()]
+        if status:
+            results = [n for n in results if n.status == status]
+        return [n.model_dump(mode="json") for n in results]
+
+    payload, source = await cache.get_or_set(cache_key, _load_nodes)
+    _apply_cache_header(response, source)
+    return [SupplyChainNode.model_validate(item) for item in payload]
 
 
 @router.get("/nodes/{node_id}", response_model=SupplyChainNode, status_code=status.HTTP_200_OK)
-async def get_node_by_id(node_id: str) -> SupplyChainNode:
+async def get_node_by_id(node_id: str, response: Response) -> SupplyChainNode:
     """Retrieve detailed metadata for a single supply chain node."""
     if node_id not in _MOCK_NODES:
         raise EntityNotFoundError(entity_type="SupplyChainNode", entity_id=node_id)
-    return _MOCK_NODES[node_id]
+
+    cache = get_topology_cache()
+    payload, source = await cache.get_or_set(
+        f"node:{node_id}",
+        lambda: _MOCK_NODES[node_id].model_dump(mode="json"),
+    )
+    _apply_cache_header(response, source)
+    return SupplyChainNode.model_validate(payload)
 
 
 @router.get("/edges", response_model=List[ShippingRouteEdge], status_code=status.HTTP_200_OK)
 async def list_graph_edges(
+    response: Response,
     from_id: Optional[str] = Query(None, description="Filter routes departing from node ID"),
     to_id: Optional[str] = Query(None, description="Filter routes arriving at node ID"),
     active_disruption: Optional[bool] = Query(None, description="Filter by active disruption status"),
 ) -> List[ShippingRouteEdge]:
     """List directed shipping routes and transport edges."""
-    results = list(_MOCK_EDGES.values())
-    if from_id:
-        results = [e for e in results if e.from_id == from_id]
-    if to_id:
-        results = [e for e in results if e.to_id == to_id]
-    if active_disruption is not None:
-        results = [e for e in results if e.active_disruption == active_disruption]
-    return results
+    cache = get_topology_cache()
+    cache_key = build_cache_key(
+        "edges",
+        from_id=from_id,
+        to_id=to_id,
+        active_disruption=active_disruption,
+    )
+
+    def _load_edges() -> List[Dict[str, Any]]:
+        results = list(_MOCK_EDGES.values())
+        if from_id:
+            results = [e for e in results if e.from_id == from_id]
+        if to_id:
+            results = [e for e in results if e.to_id == to_id]
+        if active_disruption is not None:
+            results = [e for e in results if e.active_disruption == active_disruption]
+        return [e.model_dump(mode="json") for e in results]
+
+    payload, source = await cache.get_or_set(cache_key, _load_edges)
+    _apply_cache_header(response, source)
+    return [ShippingRouteEdge.model_validate(item) for item in payload]
 
 
 @router.get("/metrics", response_model=GraphMetricsResponse, status_code=status.HTTP_200_OK)
-async def get_graph_metrics() -> GraphMetricsResponse:
+async def get_graph_metrics(response: Response) -> GraphMetricsResponse:
     """Provide aggregated supply chain metrics for executive dashboard cards."""
-    nodes = list(_MOCK_NODES.values())
-    edges = list(_MOCK_EDGES.values())
+    cache = get_topology_cache()
 
-    suppliers = sum(1 for n in nodes if n.node_type == NodeType.SUPPLIER)
-    manufacturers = sum(1 for n in nodes if n.node_type == NodeType.MANUFACTURER)
-    logistics = sum(1 for n in nodes if n.node_type in (NodeType.PORT, NodeType.WAREHOUSE))
-    retailers = sum(1 for n in nodes if n.node_type == NodeType.RETAILER)
-    disruptions = sum(1 for e in edges if e.active_disruption)
-    high_risk = sum(1 for n in nodes if n.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL))
+    def _compute_metrics() -> Dict[str, Any]:
+        nodes = list(_MOCK_NODES.values())
+        edges = list(_MOCK_EDGES.values())
 
-    # Health score computation
-    total_nodes = len(nodes) or 1
-    degraded_penalty = (high_risk / total_nodes) * 50.0 + (disruptions / (len(edges) or 1)) * 30.0
-    health_score = max(0.0, round(100.0 - degraded_penalty, 1))
+        suppliers = sum(1 for n in nodes if n.node_type == NodeType.SUPPLIER)
+        manufacturers = sum(1 for n in nodes if n.node_type == NodeType.MANUFACTURER)
+        logistics = sum(1 for n in nodes if n.node_type in (NodeType.PORT, NodeType.WAREHOUSE))
+        retailers = sum(1 for n in nodes if n.node_type == NodeType.RETAILER)
+        disruptions = sum(1 for e in edges if e.active_disruption)
+        high_risk = sum(1 for n in nodes if n.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL))
 
-    return GraphMetricsResponse(
-        total_suppliers=suppliers,
-        manufacturing_units=manufacturers,
-        distribution_centers=logistics,
-        retail_locations=retailers,
-        active_disruptions=disruptions,
-        high_risk_node_count=high_risk,
-        network_health_score_pct=health_score,
-    )
+        # Health score computation
+        total_nodes = len(nodes) or 1
+        degraded_penalty = (high_risk / total_nodes) * 50.0 + (disruptions / (len(edges) or 1)) * 30.0
+        health_score = max(0.0, round(100.0 - degraded_penalty, 1))
+
+        return GraphMetricsResponse(
+            total_suppliers=suppliers,
+            manufacturing_units=manufacturers,
+            distribution_centers=logistics,
+            retail_locations=retailers,
+            active_disruptions=disruptions,
+            high_risk_node_count=high_risk,
+            network_health_score_pct=health_score,
+        ).model_dump(mode="json")
+
+    payload, source = await cache.get_or_set("metrics:summary", _compute_metrics)
+    _apply_cache_header(response, source)
+    return GraphMetricsResponse.model_validate(payload)
 
 
 @router.post("/simulate-disruption", response_model=SupplyChainGraphTopology, status_code=status.HTTP_200_OK)
-async def simulate_disruption(payload: SimulateDisruptionRequest) -> SupplyChainGraphTopology:
+async def simulate_disruption(payload: SimulateDisruptionRequest, response: Response) -> SupplyChainGraphTopology:
     """Simulate an upstream disruption incident and return updated graph topology."""
     if payload.target_node_id not in _MOCK_NODES:
         raise EntityNotFoundError(entity_type="SupplyChainNode", entity_id=payload.target_node_id)
@@ -440,6 +506,9 @@ async def simulate_disruption(payload: SimulateDisruptionRequest) -> SupplyChain
             edge.risk_multiplier = 3.5
             edge.notes = f"Impacted by incident: {payload.disruption_description}"
 
+    await get_topology_cache().invalidate_topology()
+    response.headers["X-Cache"] = "INVALIDATED"
+
     return SupplyChainGraphTopology.from_nodes_and_edges(
         nodes=list(_MOCK_NODES.values()),
         edges=list(_MOCK_EDGES.values())
@@ -448,13 +517,22 @@ async def simulate_disruption(payload: SimulateDisruptionRequest) -> SupplyChain
 
 @router.get("/synthetic", response_model=SupplyChainGraphTopology, status_code=status.HTTP_200_OK)
 async def get_synthetic_graph_topology(
+    response: Response,
     node_count: int = Query(default=1000, ge=10, le=5000, description="Target total node count"),
     edge_density: float = Query(default=1.8, ge=1.0, le=5.0, description="Average forward outward edges per node"),
     seed: Optional[int] = Query(default=42, description="Random seed for reproducible graph structure"),
 ) -> SupplyChainGraphTopology:
     """Generate large-scale synthetic supply chain topology for UI rendering and stress testing."""
-    generator = SyntheticSupplyChainGenerator(seed=seed)
-    return generator.generate_topology(node_count=node_count, edge_density=edge_density)
+    cache = get_topology_cache()
+    cache_key = build_cache_key("synthetic", node_count=node_count, edge_density=edge_density, seed=seed)
+
+    def _generate_synthetic() -> Dict[str, Any]:
+        generator = SyntheticSupplyChainGenerator(seed=seed)
+        return generator.generate_topology(node_count=node_count, edge_density=edge_density).model_dump(mode="json")
+
+    payload, source = await cache.get_or_set(cache_key, _generate_synthetic, ttl_seconds=300)
+    _apply_cache_header(response, source)
+    return SupplyChainGraphTopology.model_validate(payload)
 
 
 @router.get("/benchmark", status_code=status.HTTP_200_OK)

@@ -16,6 +16,9 @@ neo4j>=5.18.0
 # Graph Analytics & Stress Generation (Day 9+)
 networkx>=3.2.0
 
+# Caching & Performance (Day 19+)
+redis>=5.0.0
+
 # Security & Authentication (Day 15+)
 pyjwt>=2.8.0
 python-multipart>=0.0.9

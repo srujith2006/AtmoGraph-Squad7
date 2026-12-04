@@ -113,6 +113,35 @@ class Settings(BaseSettings):
     gnn_model_path: str = Field(default="models/gnn_ripple_predictor.pt", description="Path to trained GNN weights")
     gnn_device: str = Field(default="cpu", description="Compute device for PyTorch Geometric (cpu, cuda, mps)")
 
+    # Performance & Dual-Tier Caching (LRU + Redis)
+    cache_enabled: bool = Field(
+        default=True,
+        description="Enable dual-tier L1 LRU and L2 Redis caching for topology queries"
+    )
+    cache_max_entries: int = Field(
+        default=256,
+        ge=1,
+        description="Maximum number of entries in L1 in-memory LRU cache"
+    )
+    cache_default_ttl_seconds: int = Field(
+        default=60,
+        ge=1,
+        description="Default time-to-live in seconds for cached topology and metrics entries"
+    )
+    redis_url: Optional[str] = Field(
+        default=None,
+        description="Optional Redis server URL for L2 distributed cache (e.g. redis://localhost:6379/0)"
+    )
+    redis_connect_timeout: float = Field(
+        default=1.0,
+        gt=0.0,
+        description="Socket and connect timeout in seconds for Redis adapter"
+    )
+    cache_key_prefix: str = Field(
+        default="atmograph:cache:",
+        description="Namespace prefix applied to all topology cache keys"
+    )
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: Union[str, List[str]]) -> List[str]:
