@@ -35,6 +35,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize Neo4j connection pool and dual-tier LRU/Redis cache with resilient fallback
     pool = get_neo4j_pool()
     await pool.connect(max_retries=1, initial_delay=0.1)
+    if settings.neo4j_auto_init_indexes:
+        await pool.ensure_indexes()
     cache = get_topology_cache()
     await cache.initialize()
     yield

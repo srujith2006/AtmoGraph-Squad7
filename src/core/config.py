@@ -104,6 +104,15 @@ class Settings(BaseSettings):
     neo4j_database: str = Field(default="neo4j", description="Target Neo4j graph database")
     neo4j_max_connection_pool_size: int = Field(default=50, description="Max connection pool size")
     neo4j_connection_timeout: float = Field(default=5.0, description="Connection timeout in seconds")
+    neo4j_leak_threshold_seconds: float = Field(
+        default=10.0,
+        gt=0.0,
+        description="Threshold in seconds after which an unclosed Neo4j session lease is flagged as a leak",
+    )
+    neo4j_auto_init_indexes: bool = Field(
+        default=True,
+        description="Automatically apply idempotent Cypher constraints and indexes during API startup",
+    )
 
     # NLP Ingestion & GNN Bridge
     nlp_webhook_secret: str = Field(

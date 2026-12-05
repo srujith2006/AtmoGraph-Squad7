@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import time
+from typing import Optional
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
@@ -48,6 +49,23 @@ async def check_neo4j_health():
     from src.core.neo4j import get_neo4j_pool
     pool = get_neo4j_pool()
     return await pool.check_health()
+
+
+@router.get("/neo4j/leaks", status_code=status.HTTP_200_OK)
+async def check_neo4j_connection_leaks(
+    threshold_seconds: Optional[float] = Query(
+        default=None,
+        gt=0.0,
+        description="Optional override for leak age threshold in seconds",
+    ),
+):
+    """Diagnostic probe inspecting active Neo4j session leases for connection leaks."""
+    from src.core.neo4j import get_neo4j_pool
+    pool = get_neo4j_pool()
+    report = pool.detect_leaks(threshold_seconds=threshold_seconds)
+    report["indexes_initialized"] = pool._indexes_initialized
+    report["registered_indexes"] = pool._applied_indexes
+    return report
 
 
 @router.get("/cache", status_code=status.HTTP_200_OK)
