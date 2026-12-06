@@ -19,6 +19,7 @@ from src.api.routes.predictions import router as predictions_router
 from src.api.routes.websocket import router as websocket_router, rest_ws_router
 from src.api.routes.telemetry import router as telemetry_router
 from src.api.routes.auth import router as auth_router
+from src.api.routes.export import router as export_router
 
 logger = get_logger("atmograph.api")
 
@@ -98,6 +99,7 @@ def create_app() -> FastAPI:
             "X-RateLimit-Reset",
             "Retry-After",
             "X-Cache",
+            "Content-Disposition",
         ],
     )
 
@@ -110,6 +112,7 @@ def create_app() -> FastAPI:
     app.include_router(websocket_router)
     app.include_router(rest_ws_router, prefix=settings.api_prefix)
     app.include_router(telemetry_router, prefix=settings.api_prefix)
+    app.include_router(export_router, prefix=settings.api_prefix)
 
     @app.get("/", tags=["Root"], summary="API Service Discovery")
     async def root_service_info():
