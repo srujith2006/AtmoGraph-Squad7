@@ -137,6 +137,16 @@ export async function fetchLatestPrediction() {
   }
 }
 
+export async function fetchGnnModelInfo() {
+  try {
+    const { data } = await safeJsonFetch(`${BASE_URL}/api/v1/predictions/model-info`);
+    return data;
+  } catch (err) {
+    console.warn('Failed to fetch GNN model telemetry:', err);
+    return null;
+  }
+}
+
 export async function fetchNlpAlerts(severity = null) {
   try {
     const query = severity ? `?severity=${encodeURIComponent(severity)}` : '';
@@ -198,6 +208,11 @@ export async function fetchCurrentUserProfile(token) {
     headers: { Authorization: `Bearer ${token}` },
   });
   return data;
+}
+
+export function getExportDownloadUrl(format = 'geojson', params = {}) {
+  const qs = new URLSearchParams(params).toString();
+  return `${BASE_URL}/api/v1/export/${encodeURIComponent(format)}${qs ? `?${qs}` : ''}`;
 }
 
 export function triggerBrowserDownload(filename, content, mimeType) {

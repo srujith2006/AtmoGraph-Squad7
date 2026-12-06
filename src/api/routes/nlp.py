@@ -5,6 +5,8 @@ and historical alert query routes.
 """
 
 from datetime import datetime, timezone
+import json
+from pathlib import Path
 import uuid
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Header, HTTPException, Query, status
@@ -14,6 +16,8 @@ from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, PayloadValidationError
 from src.core.neo4j import get_neo4j_pool
 from src.services.cache import get_topology_cache
+from src.services.gnn_bridge import get_gnn_bridge
+from src.services.websocket_manager import get_connection_manager
 from src.utils.sanitizer import detect_injection_threats, sanitize_text
 from src.schemas.graph import (
     DisruptionSeverity,
@@ -27,6 +31,8 @@ from src.schemas.graph import (
     TransportMode,
 )
 from src.schemas.nlp import (
+    NLPBatchIngestRequest,
+    NLPBatchIngestResponse,
     NLPIngestRequest,
     NLPIngestResponse,
     MatchedNodeImpact,
@@ -49,7 +55,7 @@ def _resolve_entities_to_graph_nodes(
     matched_nodes: List[MatchedNodeImpact] = []
     seen_node_ids = set()
 
-    # Search tokens from named entities, detected risks, and article body
+    # Search tokens from named entities, detected risks, and Week 3 metadata
     search_terms = set()
     for ent in request.entities:
         search_terms.add(ent.name.strip().lower())
@@ -58,6 +64,13 @@ def _resolve_entities_to_graph_nodes(
             search_terms.add(risk.location.strip().lower())
         for affected in risk.affected_entities:
             search_terms.add(affected.strip().lower())
+    if isinstance(request.metadata, dict):
+        for port_name in request.metadata.get("found_ports", []) or []:
+            if isinstance(port_name, str) and port_name.strip():
+                search_terms.add(port_name.strip().lower())
+        region_val = request.metadata.get("region")
+        if isinstance(region_val, str) and region_val.strip():
+            search_terms.add(region_val.strip().lower())
 
     # Map DisruptionSeverity to Node RiskLevel
     risk_mapping = {
@@ -224,8 +237,8 @@ async def ingest_nlp_entities(
                     id=edge_id,
                     from_id=new_node_id,
                     to_id="node-6",
-                    relationship_type=RelationshipType.SHIPS_TO,
-                    transit_method=TransportMode.OCEAN_FREIGHT,
+                    type=RelationshipType.SHIPS_TO,
+                    transport_mode=TransportMode.OCEAN_FREIGHT,
                     lead_time_days=16.0,
                     risk_multiplier=3.0,
                     active_disruption=True,
@@ -267,12 +280,18 @@ async def ingest_nlp_entities(
 
     _PROCESSED_ALERTS[alert_id] = alert_record
 
+    severity_str = (
+        str(applied_severity.value)
+        if hasattr(applied_severity, "value")
+        else str(applied_severity)
+    )
+
     # 3. Persist Disruption Alert, Entities, and Relationships into Neo4j Graph Pool
     neo4j_result = await get_neo4j_pool().persist_nlp_disruption(
         alert_id=alert_id,
         title=headline,
         source=alert_record.source,
-        severity=str(applied_severity),
+        severity=severity_str,
         location=location_name,
         published_at=alert_record.published_at.isoformat(),
         matched_nodes=[m.model_dump() for m in matched_impacts],
@@ -282,14 +301,59 @@ async def ingest_nlp_entities(
     # 4. Invalidate cached topology/metrics so dashboards observe the updated disruption state
     await get_topology_cache().invalidate_topology()
 
+    # 5. Week 4 Real-Time ML -> WebSocket Stream: trigger GNN forecast & broadcast updates
+    prediction_id: Optional[str] = None
+    ws_sent = False
+    ws_manager = get_connection_manager()
+    for impact in matched_impacts:
+        node_obj = graph_state._MOCK_NODES.get(impact.node_id)
+        node_status = (
+            str(node_obj.status.value if hasattr(node_obj.status, "value") else node_obj.status)
+            if node_obj
+            else "Disrupted"
+        )
+        await ws_manager.broadcast_node_risk_update(
+            node_id=impact.node_id,
+            node_name=impact.node_name,
+            previous_risk=impact.previous_risk_level,
+            new_risk=impact.new_risk_level,
+            status=node_status,
+            reason=headline,
+        )
+        ws_sent = True
+
+    if impacted_node_ids:
+        sev_enum = (
+            applied_severity
+            if isinstance(applied_severity, DisruptionSeverity)
+            else DisruptionSeverity(str(applied_severity))
+        )
+        prediction = await get_gnn_bridge().predict_ripple_effect(
+            root_node_id=impacted_node_ids[0],
+            disruption_severity=sev_enum,
+            alert_id=alert_id,
+        )
+        prediction_id = prediction.prediction_id
+        p90 = prediction.predictions_by_horizon.get("90_day")
+        await ws_manager.broadcast_ripple_event(
+            prediction_id=prediction.prediction_id,
+            root_node_id=prediction.root_node_id,
+            root_node_name=prediction.root_node_name,
+            severity=severity_str,
+            critical_path=prediction.critical_delay_path,
+            impacted_nodes_count=len(p90.impacted_nodes) if p90 else 0,
+        )
+        ws_sent = True
+
     logger.info(
         f"NLP disruption alert processed: {alert_id} - matched {len(matched_impacts)} nodes [neo4j={neo4j_result['mode']}]",
         extra={
             "alert_id": alert_id,
-            "severity": applied_severity,
+            "severity": severity_str,
             "matched_nodes_count": len(matched_impacts),
             "matched_node_ids": impacted_node_ids,
             "neo4j_mode": neo4j_result["mode"],
+            "prediction_id": prediction_id,
         }
     )
 
@@ -297,13 +361,72 @@ async def ingest_nlp_entities(
         status="ingested",
         alert_id=alert_id,
         title=headline,
-        severity=applied_severity,
+        severity=severity_str,
         entities_count=len(payload.entities),
         matched_nodes_count=len(matched_impacts),
         matched_nodes=matched_impacts,
         neo4j_persisted=neo4j_result.get("persisted", True),
         neo4j_mode=neo4j_result.get("mode", "mock_fallback"),
+        prediction_id=prediction_id,
+        ws_broadcast_sent=ws_sent,
         ingested_at=datetime.now(timezone.utc),
+    )
+
+
+@router.post("/ingest-batch", response_model=NLPBatchIngestResponse, status_code=status.HTTP_201_CREATED)
+async def ingest_nlp_batch(
+    payload: Optional[NLPBatchIngestRequest] = None,
+    use_week3_reviewed_sample: bool = Query(
+        False,
+        description="Load Lali's approved Week 3 reviewed JSON (AtmoGraph_Week3_ID3390_Reviewed.json) if no records are passed",
+    ),
+    limit: int = Query(default=25, ge=1, le=200, description="Maximum records to process per batch"),
+) -> NLPBatchIngestResponse:
+    """Ingest a batch of Week 3/4 GMRID NLP extraction records into Graph, Neo4j, GNN, and WS stream."""
+    records_to_process: List[NLPIngestRequest] = []
+    if payload and payload.records:
+        records_to_process = payload.records[:limit]
+    elif use_week3_reviewed_sample:
+        sample_path = Path(__file__).resolve().parent.parent.parent.parent / "AtmoGraph_Week3_ID3390_Reviewed.json"
+        if sample_path.exists():
+            raw_obj = json.loads(sample_path.read_text(encoding="utf-8"))
+            items = raw_obj if isinstance(raw_obj, list) else [raw_obj]
+            records_to_process = [NLPIngestRequest.model_validate(item) for item in items[:limit]]
+
+    if not records_to_process:
+        raise PayloadValidationError(
+            message="No NLP batch records supplied (pass records[] or set use_week3_reviewed_sample=true).",
+            details={"field": "records"},
+        )
+
+    processed = 0
+    failed = 0
+    matched_total = 0
+    alert_ids: List[str] = []
+    errors: List[Dict[str, Any]] = []
+    last_prediction_id: Optional[str] = None
+
+    for idx, rec in enumerate(records_to_process):
+        try:
+            res = await ingest_nlp_entities(payload=rec, x_webhook_secret=None)
+            processed += 1
+            matched_total += res.matched_nodes_count
+            alert_ids.append(res.alert_id)
+            if res.prediction_id:
+                last_prediction_id = res.prediction_id
+        except Exception as exc:
+            failed += 1
+            errors.append({"index": idx, "record_id": rec.record_id, "error": str(exc)})
+
+    return NLPBatchIngestResponse(
+        status="batch_completed",
+        total_submitted=len(records_to_process),
+        processed_count=processed,
+        failed_count=failed,
+        total_matched_nodes=matched_total,
+        alert_ids=alert_ids,
+        prediction_id=last_prediction_id,
+        errors=errors,
     )
 
 

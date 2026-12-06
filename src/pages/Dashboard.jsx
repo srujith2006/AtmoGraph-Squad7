@@ -133,6 +133,7 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
       onReconnectAttempt: (attempt) => setWsReconnectCount(attempt),
       onMessage: (msg) => {
         if (
+          msg?.type === 'gnn_ripple_broadcast' ||
           msg?.type === 'ripple_prediction_broadcast' ||
           msg?.type === 'node_risk_updated' ||
           msg?.type === 'ws_reconnected'

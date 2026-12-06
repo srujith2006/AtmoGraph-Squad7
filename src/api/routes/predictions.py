@@ -4,13 +4,14 @@ Provides endpoints to trigger PyTorch Geometric multi-hop delay simulations,
 query 30/60/90-day timeline forecasts, and inspect critical propagation paths.
 """
 
-from typing import Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from src.core.exceptions import EntityNotFoundError
 from src.schemas.graph import DisruptionSeverity, GNNRipplePredictionResponse
 from src.services.gnn_bridge import get_gnn_bridge
+from src.services.websocket_manager import get_connection_manager
 
 router = APIRouter(prefix="/predictions", tags=["GNN Ripple Predictions"])
 
@@ -24,13 +25,39 @@ class RipplePredictionRequest(BaseModel):
 
 @router.post("/ripple", response_model=GNNRipplePredictionResponse, status_code=status.HTTP_200_OK)
 async def generate_ripple_prediction(payload: RipplePredictionRequest) -> GNNRipplePredictionResponse:
-    """Execute GNN ripple-effect inference for an epicenter node across 30, 60, and 90-day horizons."""
+    """Execute GNN ripple-effect inference across 30/60/90-day horizons and stream live over WebSocket."""
     bridge = get_gnn_bridge()
-    return await bridge.predict_ripple_effect(
+    prediction = await bridge.predict_ripple_effect(
         root_node_id=payload.root_node_id,
         disruption_severity=payload.severity,
         alert_id=payload.alert_id,
     )
+
+    # Week 4 Real-Time Stream Integration: broadcast live GNN forecast to WebSocket dashboards
+    p90 = prediction.predictions_by_horizon.get("90_day")
+    await get_connection_manager().broadcast_ripple_event(
+        prediction_id=prediction.prediction_id,
+        root_node_id=prediction.root_node_id,
+        root_node_name=prediction.root_node_name,
+        severity=str(payload.severity.value if hasattr(payload.severity, "value") else payload.severity),
+        critical_path=prediction.critical_delay_path,
+        impacted_nodes_count=len(p90.impacted_nodes) if p90 else 0,
+    )
+    return prediction
+
+
+@router.get("/model-info", status_code=status.HTTP_200_OK)
+async def get_gnn_model_info() -> Dict[str, Any]:
+    """Return GraphSAGE node-regression architecture, checkpoint status, and validation metrics."""
+    return get_gnn_bridge().get_model_metadata()
+
+
+@router.post("/train", status_code=status.HTTP_200_OK)
+async def retrain_gnn_model(
+    save_checkpoint: bool = Query(True, description="Persist updated GraphSAGE weights to configured checkpoint path"),
+) -> Dict[str, Any]:
+    """Trigger supervised GraphSAGE retraining on current live supply chain topology."""
+    return get_gnn_bridge().retrain_model(save_checkpoint=save_checkpoint)
 
 
 @router.get("/latest", response_model=GNNRipplePredictionResponse, status_code=status.HTTP_200_OK)

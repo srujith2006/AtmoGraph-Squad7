@@ -39,6 +39,18 @@ const PRESET_SCENARIOS = [
     article:
       'Heavy monsoon weather and vessel bunching caused 11-day berthing delays at Port of Singapore Terminal, creating downstream shortages across regional manufacturing hubs.',
   },
+  {
+    id: 'gmrid-3390-chennai',
+    label: 'Week 3 GMRID #3390',
+    severity: 'HIGH',
+    title: 'COVID-19 lockdown causes congestion at Port of Chennai',
+    source: 'GMRID_v3-test.csv',
+    location: 'Chennai',
+    entityName: 'Port of Chennai',
+    riskName: 'Port Congestion & Lockdown Backlog',
+    article:
+      'COVID-19 lockdown causes congestion at Port of Chennai On June 23, shipping sources indicate that following the announcement of the authorities in Tamil Nadu to put certain cities under a complete lockdown from June 19 to June 30, labor shortages and lower productivity have already caused backlogs of export and import shipments going through the Port of Chennai. Congestion levels are reportedly building up.',
+  },
 ];
 
 export default function NlpNewsModal({ isOpen, onClose, onIngestSuccess }) {

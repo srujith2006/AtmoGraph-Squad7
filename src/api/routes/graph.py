@@ -509,6 +509,37 @@ async def simulate_disruption(payload: SimulateDisruptionRequest, response: Resp
     await get_topology_cache().invalidate_topology()
     response.headers["X-Cache"] = "INVALIDATED"
 
+    # Broadcast node update + live GNN ripple forecast over WebSocket stream
+    from src.services.gnn_bridge import get_gnn_bridge
+    from src.services.websocket_manager import get_connection_manager
+    from src.schemas.graph import DisruptionSeverity
+
+    ws_manager = get_connection_manager()
+    await ws_manager.broadcast_node_risk_update(
+        node_id=target_node.id,
+        node_name=target_node.name,
+        previous_risk=str(payload.new_risk_level),
+        new_risk=str(target_node.risk_level),
+        status=str(target_node.status.value if hasattr(target_node.status, "value") else target_node.status),
+        reason=payload.disruption_description,
+    )
+    sev_name = str(payload.new_risk_level.value if hasattr(payload.new_risk_level, "value") else payload.new_risk_level).upper()
+    sev_enum = getattr(DisruptionSeverity, sev_name, DisruptionSeverity.HIGH)
+    prediction = await get_gnn_bridge().predict_ripple_effect(
+        root_node_id=target_node.id,
+        disruption_severity=sev_enum,
+        alert_id=f"sim-{target_node.id}",
+    )
+    p90 = prediction.predictions_by_horizon.get("90_day")
+    await ws_manager.broadcast_ripple_event(
+        prediction_id=prediction.prediction_id,
+        root_node_id=prediction.root_node_id,
+        root_node_name=prediction.root_node_name,
+        severity=sev_name,
+        critical_path=prediction.critical_delay_path,
+        impacted_nodes_count=len(p90.impacted_nodes) if p90 else 0,
+    )
+
     return SupplyChainGraphTopology.from_nodes_and_edges(
         nodes=list(_MOCK_NODES.values()),
         edges=list(_MOCK_EDGES.values())

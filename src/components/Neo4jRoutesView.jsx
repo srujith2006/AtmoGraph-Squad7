@@ -13,6 +13,7 @@ import {
 import {
   fetchGraphEdges,
   fetchNeo4jHealth,
+  getExportDownloadUrl,
   triggerBrowserDownload,
 } from '../services/api';
 
@@ -51,18 +52,28 @@ export default function Neo4jRoutesView({
     [nodes]
   );
 
+  const normalizedEdges = useMemo(
+    () =>
+      routeEdges.map((e) => ({
+        ...e,
+        relationship_type: e.relationship_type || e.type || 'SHIPS_TO',
+        transit_method: e.transit_method || e.transport_mode || 'Ocean Freight',
+      })),
+    [routeEdges]
+  );
+
   const relTypes = useMemo(() => {
-    const unique = new Set(routeEdges.map((e) => e.relationship_type));
+    const unique = new Set(normalizedEdges.map((e) => e.relationship_type));
     return ['ALL', ...Array.from(unique)];
-  }, [routeEdges]);
+  }, [normalizedEdges]);
 
   const filteredEdges = useMemo(() => {
-    return routeEdges.filter((edge) => {
+    return normalizedEdges.filter((edge) => {
       if (onlyDisrupted && !edge.active_disruption) return false;
       if (relFilter !== 'ALL' && edge.relationship_type !== relFilter) return false;
       return true;
     });
-  }, [routeEdges, onlyDisrupted, relFilter]);
+  }, [normalizedEdges, onlyDisrupted, relFilter]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -77,7 +88,7 @@ export default function Neo4jRoutesView({
       'RiskMultiplier',
       'ActiveDisruption',
     ];
-    const rows = routeEdges.map((e) => [
+    const rows = normalizedEdges.map((e) => [
       e.id,
       e.relationship_type,
       e.from_id,
@@ -91,6 +102,16 @@ export default function Neo4jRoutesView({
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     triggerBrowserDownload('atmograph_shipping_routes.csv', csv, 'text/csv;charset=utf-8;');
+  };
+
+  const handleExportExcel = () => {
+    const url = getExportDownloadUrl('excel');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'atmograph_supply_chain_report.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleExportGeoJson = () => {
@@ -175,6 +196,13 @@ export default function Neo4jRoutesView({
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV Routes</span>
+          </button>
+          <button
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Excel (.xlsx)</span>
           </button>
           <button
             onClick={() => {

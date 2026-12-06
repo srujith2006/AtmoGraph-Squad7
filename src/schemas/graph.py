@@ -7,7 +7,8 @@ NLP breaking news disruption alerts, 30/60/90-day GNN predictions, and React Flo
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional, Union
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+import zlib
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ==============================================================================
@@ -237,12 +238,24 @@ class ShippingRouteEdge(BaseModel):
 
 class NLPExtractedEntity(BaseModel):
     """Named Entity extracted by spaCy / HuggingFace from live news text."""
-    id: str = Field(description="Entity identifier, e.g. E1")
+    id: str = Field(default="", description="Entity identifier, e.g. E1")
     name: str = Field(description="Entity textual mention, e.g. 'Singapore Port'")
-    type: str = Field(description="Entity type: GPE, ORG, RISK, SHIPMENT, FACILITY")
+    type: str = Field(description="Entity type: GPE, ORG, RISK, SHIPMENT, FACILITY, PORT")
     start_char: Optional[int] = Field(default=None, description="Starting character offset in source text")
     end_char: Optional[int] = Field(default=None, description="Ending character offset in source text")
     confidence: float = Field(default=1.0, ge=0.0, le=1.0, description="Model confidence score (0-1)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_entity_fields(cls, data: Any) -> Any:
+        """Populate deterministic entity IDs when omitted (Week 3 GMRID schema compatibility)."""
+        if isinstance(data, dict):
+            normalized = dict(data)
+            if not normalized.get("id"):
+                seed_key = f"{normalized.get('name', '')}:{normalized.get('type', '')}"
+                normalized["id"] = f"E-{zlib.crc32(seed_key.encode('utf-8')) & 0xFFFFFFFF:08x}"
+            return normalized
+        return data
 
 
 class NLPDisruptionAlert(BaseModel):

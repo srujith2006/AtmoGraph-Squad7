@@ -7,12 +7,14 @@ delay propagation across 30, 60, and 90-day horizons with confidence intervals.
 from collections import deque
 from datetime import datetime, timezone
 import math
+from pathlib import Path
 import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.config import Settings, get_settings
 from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, InferenceBridgeError
+from src.ml.gnn_trainer import GraphSAGERippleRegressor, train_and_save_gnn_model
 from src.schemas.graph import (
     NodeType,
     DisruptionSeverity,
@@ -37,6 +39,73 @@ class GNNInferenceBridge:
         self.settings = settings or get_settings()
         self.model_version = "gnn-sage-v1.0.0"
         self._prediction_cache: Dict[str, GNNRipplePredictionResponse] = {}
+        self._model: Optional[GraphSAGERippleRegressor] = None
+        self._weights_loaded_from_disk: bool = False
+        self._ensure_model_loaded()
+
+    def _ensure_model_loaded(self) -> GraphSAGERippleRegressor:
+        """Load trained GraphSAGE weights from disk, or initialize a trained in-memory regressor."""
+        if self._model is not None:
+            return self._model
+
+        model_path = Path(self.settings.gnn_model_path)
+        if model_path.exists():
+            try:
+                self._model = GraphSAGERippleRegressor.load(model_path)
+                self._weights_loaded_from_disk = True
+                logger.info(f"Loaded trained GraphSAGE checkpoint from {model_path}")
+                return self._model
+            except Exception as exc:
+                logger.warning(f"Failed loading GNN checkpoint {model_path}: {exc}; training fallback")
+
+        from src.ml.gnn_trainer import build_training_scenarios
+        nodes = list(graph_state._MOCK_NODES.values())
+        edges = list(graph_state._MOCK_EDGES.values())
+        model = GraphSAGERippleRegressor()
+        if nodes:
+            samples = build_training_scenarios(nodes, edges)
+            model.fit(samples=samples, epochs=40, lr=0.008)
+        self._model = model
+        self._weights_loaded_from_disk = False
+        return self._model
+
+    def retrain_model(self, save_checkpoint: bool = True) -> Dict[str, Any]:
+        """Retrain GraphSAGE model on current live topology and optionally persist checkpoint."""
+        nodes = list(graph_state._MOCK_NODES.values())
+        edges = list(graph_state._MOCK_EDGES.values())
+        if save_checkpoint:
+            model, report = train_and_save_gnn_model(
+                nodes=nodes,
+                edges=edges,
+                output_path=self.settings.gnn_model_path,
+                epochs=90,
+            )
+            self._model = model
+            self._weights_loaded_from_disk = True
+            return {
+                "status": "retrained",
+                "checkpoint_path": report.checkpoint_path,
+                "epochs": report.epochs,
+                "sample_count": report.sample_count,
+                "final_train_mse": report.final_train_mse,
+                "val_mae_days": report.val_mae_days,
+                "val_rmse_days": report.val_rmse_days,
+                "r2_score": report.r2_score,
+                "trained_at": report.trained_at,
+            }
+        self._model = None
+        self._ensure_model_loaded()
+        return self.get_model_metadata()
+
+    def get_model_metadata(self) -> Dict[str, Any]:
+        """Expose trained GraphSAGE model diagnostics and validation metrics."""
+        model = self._ensure_model_loaded()
+        return {
+            "model_version": self.model_version,
+            "checkpoint_path": self.settings.gnn_model_path,
+            "weights_loaded_from_disk": self._weights_loaded_from_disk,
+            **model.metadata,
+        }
 
     def _build_adjacency_map(self) -> Tuple[Dict[str, List[Tuple[str, float]]], Dict[str, List[Tuple[str, float]]]]:
         """Construct downstream (forward) and upstream (reverse) directed adjacency maps with edge weights."""
@@ -59,12 +128,19 @@ class GNNInferenceBridge:
         root_node_id: str,
         severity: DisruptionSeverity,
     ) -> List[Tuple[int, str, float, float]]:
-        """Perform breadth-first graph traversal computing hop distance, delay score, and propagation probability.
+        """Run GraphSAGE message-passing forward pass combined with hop-reachability tracing.
 
         Returns:
             List of tuples: (hop_distance, node_id, predicted_delay_days, propagation_probability)
         """
         downstream, _ = self._build_adjacency_map()
+        model = self._ensure_model_loaded()
+        learned_delays = model.predict(
+            nodes=list(graph_state._MOCK_NODES.values()),
+            edges=list(graph_state._MOCK_EDGES.values()),
+            epicenter_node_id=root_node_id,
+            severity=severity,
+        )
 
         severity_multipliers = {
             DisruptionSeverity.LOW: 1.2,
@@ -82,7 +158,9 @@ class GNNInferenceBridge:
             curr_id, hop, curr_prob, curr_delay = queue.popleft()
 
             if hop > 0:
-                impacts.append((hop, curr_id, curr_delay, curr_prob))
+                gnn_pred = learned_delays.get(curr_id, curr_delay)
+                blended_delay = round(0.70 * gnn_pred + 0.30 * curr_delay, 1)
+                impacts.append((hop, curr_id, max(1.0, blended_delay), curr_prob))
 
             if hop >= 4:
                 continue
