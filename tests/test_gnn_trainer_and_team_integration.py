@@ -130,3 +130,40 @@ def test_frontend_team_week3_week4_features_present():
 
     nlp_modal = (REPO_ROOT / "src" / "components" / "NlpNewsModal.jsx").read_text(encoding="utf-8")
     assert "Week 3 GMRID #3390" in nlp_modal
+    assert "Auto-detect from text" in nlp_modal
+
+
+@pytest.mark.api
+def test_final_review_unstructured_text_to_gnn_multi_hop_delay_pipeline(client: TestClient):
+    """Final Review Gate: raw unstructured news text auto-extracts entities & predicts multi-hop GNN delays."""
+    saved_nodes = {k: v.model_copy(deep=True) for k, v in graph_routes._MOCK_NODES.items()}
+    saved_edges = {k: v.model_copy(deep=True) for k, v in graph_routes._MOCK_EDGES.items()}
+    try:
+        res = client.post(
+            "/api/v1/predictions/from-text",
+            json={
+                "title": "Transatlantic Freight Paralysis",
+                "text": (
+                    "A severe 3-month dockworkers strike at Rotterdam Gateway has halted semiconductor "
+                    "and electronics exports to Munich Automotive Electronics."
+                ),
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "predicted"
+        assert body["inferred_severity"] == "CRITICAL"
+        assert any(m["node_id"] == "node-6" for m in body["matched_nodes"])
+
+        prediction = body["prediction"]
+        assert prediction["root_node_id"] == "node-6"
+        p30 = prediction["predictions_by_horizon"]["30_day"]
+        p90 = prediction["predictions_by_horizon"]["90_day"]
+        assert p30["mean_network_delay_days"] <= p90["mean_network_delay_days"]
+        assert any(n["node_id"] == "node-7" for n in p90["impacted_nodes"])
+    finally:
+        graph_routes._MOCK_NODES.clear()
+        graph_routes._MOCK_NODES.update(saved_nodes)
+        graph_routes._MOCK_EDGES.clear()
+        graph_routes._MOCK_EDGES.update(saved_edges)
+        reset_topology_cache()

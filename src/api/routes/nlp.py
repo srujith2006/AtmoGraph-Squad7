@@ -15,6 +15,7 @@ from src.core.config import get_settings
 from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, PayloadValidationError
 from src.core.neo4j import get_neo4j_pool
+from src.ml.text_extractor import extract_signals_from_unstructured_text
 from src.services.cache import get_topology_cache
 from src.services.gnn_bridge import get_gnn_bridge
 from src.services.websocket_manager import get_connection_manager
@@ -134,6 +135,20 @@ def _resolve_entities_to_graph_nodes(
                 )
             )
 
+    primary_loc = (
+        request.detected_risks[0].location.strip().lower()
+        if request.detected_risks and request.detected_risks[0].location
+        else ""
+    )
+    if primary_loc and len(matched_nodes) > 1:
+        matched_nodes.sort(
+            key=lambda m: (
+                0
+                if (primary_loc in m.node_name.lower() or primary_loc in m.country.lower() or primary_loc == m.matched_entity)
+                else 1
+            )
+        )
+
     return matched_nodes
 
 
@@ -187,6 +202,20 @@ async def ingest_nlp_entities(
             message="Article text contains no valid content after sanitization.",
             details={"field": "article"},
         )
+
+    # Auto-extract structured entities, risks, and severity when raw unstructured text is supplied
+    if not payload.entities or not payload.detected_risks:
+        extracted = extract_signals_from_unstructured_text(
+            article=payload.article,
+            title=payload.title,
+            graph_nodes=list(graph_state._MOCK_NODES.values()),
+        )
+        if not payload.entities:
+            payload.entities = extracted.entities
+        if not payload.detected_risks:
+            payload.detected_risks = extracted.detected_risks
+        if not payload.relationships:
+            payload.relationships = extracted.relationships
 
     # Determine dominant severity from detected risks
     severities = [r.severity for r in payload.detected_risks if r.severity]

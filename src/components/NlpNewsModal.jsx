@@ -81,29 +81,35 @@ export default function NlpNewsModal({ isOpen, onClose, onIngestSuccess }) {
     setError(null);
     setResult(null);
     try {
+      const trimmedLocation = location.trim();
       const payload = {
         title,
         article,
         source: selectedPreset?.source || 'AtmoGraph News Simulator',
         confidence_score: 0.94,
-        entities: [
-          { id: 'E1', name: location, type: 'GPE', confidence: 0.96 },
-          {
-            id: 'E2',
-            name: selectedPreset?.entityName || location,
-            type: 'FACILITY',
-            confidence: 0.92,
-          },
-        ],
+        // When Target Location is omitted, backend auto-extracts entities, severity & risks from unstructured text
+        entities: trimmedLocation
+          ? [
+              { id: 'E1', name: trimmedLocation, type: 'GPE', confidence: 0.96 },
+              {
+                id: 'E2',
+                name: selectedPreset?.entityName || trimmedLocation,
+                type: 'FACILITY',
+                confidence: 0.92,
+              },
+            ]
+          : [],
         relationships: [],
-        detected_risks: [
-          {
-            risk: selectedPreset?.riskName || 'Supply Chain Disruption',
-            location,
-            severity,
-            affected_entities: [location],
-          },
-        ],
+        detected_risks: trimmedLocation
+          ? [
+              {
+                risk: selectedPreset?.riskName || 'Supply Chain Disruption',
+                location: trimmedLocation,
+                severity,
+                affected_entities: [trimmedLocation],
+              },
+            ]
+          : [],
       };
 
       const ingestRes = await ingestNlpNews(payload);
@@ -208,14 +214,28 @@ export default function NlpNewsModal({ isOpen, onClose, onIngestSuccess }) {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Target Location / Hub Keyword (e.g. Chennai, Singapore, Rotterdam, Taiwan, USA)
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Target Location / Hub Keyword (Optional — leave blank to auto-extract from unstructured text)
+              </label>
+              {location && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocation('');
+                    setSelectedPreset(null);
+                  }}
+                  className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                >
+                  Auto-detect from text
+                </button>
+              )}
+            </div>
             <input
               type="text"
               value={location}
+              placeholder="Leave blank for automatic NLP entity extraction from article text..."
               onChange={(e) => setLocation(e.target.value)}
-              required
               className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
           </div>

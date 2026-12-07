@@ -167,6 +167,15 @@ export async function ingestNlpNews(payload) {
   return data;
 }
 
+export async function predictRippleFromText(payload) {
+  const { data } = await safeJsonFetch(`${BASE_URL}/api/v1/predictions/from-text`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return data;
+}
+
 export async function fetchProfilerTelemetry() {
   try {
     const { data } = await safeJsonFetch(`${BASE_URL}/api/v1/telemetry/profiler`);
