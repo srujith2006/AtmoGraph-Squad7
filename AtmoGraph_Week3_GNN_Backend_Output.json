@@ -1,0 +1,1974 @@
+[
+  {
+    "record_id": 4061,
+    "source": "GMRID_v3-test.csv",
+    "article": "Quarantine Requirements in China Reportedly Impact Air Cargo; Economic Disruptions Persist On Thursday, it was reported that the operations of U.S. air cargo companies like FedEx and UPS had been affected by novel coronavirus (COVID-19) quarantine and testing measures imposed by some officials in China. There have been reports that Chinese officials told some flight crews that they would be required to quarantine in a government facility, despite the standard practice of crews being allowed to isolate in a hotel and fly out later. These restrictions vary depending on the city and province, with officials in Shanghai reportedly not imposing such measures in order to facilitate air cargo. Pilots have also been subjected to an enhanced nose and throat testing policy and protests from the pilots have resulted in visa cancellation threats. \n\n\n\nAssessment: The disruptions experienced by air cargo operators highlight the continued impact that quarantine measures are having on China’s economy and associated supply chains, despite the country largely having their outbreak under control. The government is taking significant measures in order to prevent a resurgence of cases, with 600,000 people in Henan Province being locked down after three new cases were reported in the county of Jia. Even though China’s economy is restarting, the collapse in global demand is having a severe impact on Chinese manufacturers, who are facing widespread order cancellations. Chinese ports are expecting shipping volumes to decrease by up to ten percent in the second quarter of the year as a result. Individuals are advised to expect supply chain disruptions associated with China to continue, either due to quarantine measures, new lockdowns, financial pressure on factories, or a variety of other factors.",
+    "metadata": {
+      "date": "2020-03-04 22:35:00",
+      "region": "China",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "shanghai"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 3,
+      "week": 10,
+      "category": "Regulatory Advisory",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Public Health Advisory",
+          "Cargo Disruption"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "shanghai",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "China",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      },
+      {
+        "name": "quarantine",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "disruptions",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "protests",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "shanghai",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "Quarantine Requirements in China Reportedly Impact Air Cargo; Economic Disruptions Persist."
+      },
+      {
+        "source": "disruptions",
+        "relationship": "CAUSES",
+        "target": "quarantine",
+        "evidence": "Individuals are advised to expect supply chain disruptions associated with China to continue, either due to quarantine measures, new lockdowns, financial pressure on factories, or a variety of other factors."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "shanghai",
+        "severity": "LOW",
+        "evidence": "Quarantine Requirements in China Reportedly Impact Air Cargo; Economic Disruptions Persist."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "shanghai",
+        "severity": "LOW",
+        "evidence": "Quarantine Requirements in China Reportedly Impact Air Cargo; Economic Disruptions Persist.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 23.13,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "shanghai",
+          "linked_record_id": 835,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 10.41,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "kaohsiung",
+          "linked_record_id": 3109,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 10.41,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "busan",
+          "linked_record_id": 4475,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 10.41,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 75,
+    "source": "GMRID_v3-test.csv",
+    "article": "Average waiting time about 0.5 to 1 day at Port of Busan Local sources on December 12 report that the waiting time for vessels to berth at the Port of Busan is about 0.5 to 1 day. According to sources, yard density in Busan New Container Terminal is at a high point of about 90 percent capacity.",
+    "metadata": {
+      "date": "2018-12-13 05:38:00",
+      "region": "Republic of Korea",
+      "latitude": 35.10361,
+      "longitude": 129.04228,
+      "maritime_label": true,
+      "found_ports": [
+        "busan"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2018,
+      "month": 12,
+      "week": 50,
+      "category": "Port Congestion",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Port Congestion"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "Port of Busan",
+        "type": "FACILITY"
+      },
+      {
+        "name": "Busan New Container Terminal",
+        "type": "FACILITY"
+      },
+      {
+        "name": "busan",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Republic of Korea",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Congestion",
+        "type": "RISK"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "busan",
+        "relationship": "EXPERIENCING",
+        "target": "Port Congestion",
+        "evidence": "Average waiting time about 0.5 to 1 day at Port of Busan."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Congestion",
+        "location": "busan",
+        "severity": "LOW",
+        "evidence": "Average waiting time about 0.5 to 1 day at Port of Busan."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Congestion",
+        "location": "busan",
+        "severity": "LOW",
+        "evidence": "Average waiting time about 0.5 to 1 day at Port of Busan.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 16.53,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "busan",
+          "linked_record_id": 4735,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.44,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3543,
+    "source": "GMRID_v3-test.csv",
+    "article": "Freight train derailment at Oak Point Rail Yard in New York disrupts rail services in the area On September 8, media sources reported that a CSX freight train derailed four train cars in the Oak Point Rail Yard in New York, United States, at 17:16 local time on September 8. No injuries were reported and no hazardous materials were involved. The incident reportedly caused delays and an electrical outage on passenger trains in the area, which have since resumed.",
+    "metadata": {
+      "date": "2020-09-09 16:32:00",
+      "region": "United States",
+      "latitude": 40.81225,
+      "longitude": -73.89687,
+      "maritime_label": false,
+      "found_ports": [
+        "new york"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 9,
+      "week": 37,
+      "category": "Train Accident / Derailment",
+      "summarized_label": "Accident",
+      "gpt_4o_label": {
+        "category": "Accident",
+        "specific_tags": [
+          "Train Accident",
+          "Derailment"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "Oak Point Rail Yard",
+        "type": "FACILITY"
+      },
+      {
+        "name": "new york",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "United States",
+        "type": "REGION"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "delays",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "outage",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "new york",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "On September 8, media sources reported that a CSX freight train derailed four train cars in the Oak Point Rail Yard in New York, United States, at 17:16 local time on September 8."
+      },
+      {
+        "source": "delays",
+        "relationship": "CAUSES",
+        "target": "outage",
+        "evidence": "The incident reportedly caused delays and an electrical outage on passenger trains in the area, which have since resumed."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "new york",
+        "severity": "MEDIUM",
+        "evidence": "On September 8, media sources reported that a CSX freight train derailed four train cars in the Oak Point Rail Yard in New York, United States, at 17:16 local time on September 8."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "new york",
+        "severity": "MEDIUM",
+        "evidence": "The incident reportedly caused delays and an electrical outage on passenger trains in the area, which have since resumed.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "new york",
+        "severity": "MEDIUM",
+        "evidence": "On September 8, media sources reported that a CSX freight train derailed four train cars in the Oak Point Rail Yard in New York, United States, at 17:16 local time on September 8.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 14.63,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "new york",
+          "linked_record_id": 5593,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 6.59,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "broome",
+          "linked_record_id": 5186,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 6.59,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "los angeles",
+          "linked_record_id": 3009,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 6.59,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3832,
+    "source": "GMRID_v3-test.csv",
+    "article": "No congestion at Port of Manila No congestion has been reported at the Port of Manila for this week.",
+    "metadata": {
+      "date": "2020-02-18 02:10:00",
+      "region": "Philippines",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "manila"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 2,
+      "week": 8,
+      "category": "Port Congestion",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Port Congestion"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "Port of Manila",
+        "type": "FACILITY"
+      },
+      {
+        "name": "manila",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Philippines",
+        "type": "REGION"
+      },
+      {
+        "name": "congestion",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [],
+    "detected_risks": [],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Congestion",
+        "location": "manila",
+        "severity": "MEDIUM",
+        "evidence": "No congestion at Port of Manila.",
+        "status": "CONTRADICTED"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 20.56,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "manila",
+          "linked_record_id": 3972,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 9.25,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3972,
+    "source": "GMRID_v3-test.csv",
+    "article": "Port of Manila faces low productivity amid ongoing berthing congestion Media sources reported that there is still berthing congestion at the Port of Manila with low productivity at the north and south terminal.",
+    "metadata": {
+      "date": "2020-04-28 08:33:00",
+      "region": "Philippines",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": true,
+      "found_ports": [
+        "manila"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 4,
+      "week": 18,
+      "category": "Port Congestion",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Port Congestion"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "Port of Manila",
+        "type": "FACILITY"
+      },
+      {
+        "name": "manila",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Philippines",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Congestion",
+        "type": "RISK"
+      },
+      {
+        "name": "congestion",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "manila",
+        "relationship": "EXPERIENCING",
+        "target": "Port Congestion",
+        "evidence": "Port of Manila faces low productivity amid ongoing berthing congestion."
+      },
+      {
+        "source": "Port of Manila",
+        "relationship": "CAUSES",
+        "target": "congestion",
+        "evidence": "Port of Manila faces low productivity amid ongoing berthing congestion."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Congestion",
+        "location": "manila",
+        "severity": "MEDIUM",
+        "evidence": "Port of Manila faces low productivity amid ongoing berthing congestion."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Congestion",
+        "location": "manila",
+        "severity": "MEDIUM",
+        "evidence": "Port of Manila faces low productivity amid ongoing berthing congestion.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 20.56,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "manila",
+          "linked_record_id": 3832,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 9.25,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 5592,
+    "source": "GMRID_v3-test.csv",
+    "article": "UPDATE 1 - Charleston - There are reports of flooding and road closures due to Tropical Storm Eta. Event closed. Media sources are reporting flooding and road closures across Charleston due to Tropical Storm Eta. Local officials have closed the Hwy 61 split from US-17 for safety reasons. Motorists are advised to avoid flooded roadways; notably in the downtown Charleston area. Event closed.",
+    "metadata": {
+      "date": "2020-11-13 13:36:00",
+      "region": "United States",
+      "latitude": 32.77991,
+      "longitude": -79.96883,
+      "maritime_label": false,
+      "found_ports": [
+        "charleston"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2020,
+      "month": 11,
+      "week": 46,
+      "category": "Flooding",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Flooding",
+          "Tropical Cyclone"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "charleston",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "United States",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      },
+      {
+        "name": "flooding",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "storm",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "charleston",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "Event closed.."
+      },
+      {
+        "source": "charleston",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "UPDATE 1 - Charleston - There are reports of flooding and road closures due to Tropical Storm Eta."
+      },
+      {
+        "source": "flooding",
+        "relationship": "CAUSES",
+        "target": "storm",
+        "evidence": "UPDATE 1 - Charleston - There are reports of flooding and road closures due to Tropical Storm Eta."
+      },
+      {
+        "source": "flooding",
+        "relationship": "CAUSES",
+        "target": "storm",
+        "evidence": "Media sources are reporting flooding and road closures across Charleston due to Tropical Storm Eta."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "Event closed.."
+      },
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "UPDATE 1 - Charleston - There are reports of flooding and road closures due to Tropical Storm Eta."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "Event closed..",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "UPDATE 1 - Charleston - There are reports of flooding and road closures due to Tropical Storm Eta.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 15.8,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "charleston",
+          "linked_record_id": 4576,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.11,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "antwerp",
+          "linked_record_id": 3746,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.11,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3109,
+    "source": "GMRID_v3-test.csv",
+    "article": "What the Chinese New Year means for your supply chain As we usher in 2019, China and a few Asian countries with large ethnic Chinese populations are gearing up for another festive season to celebrate the traditional Chinese New Year (CNY), also known as the Spring Festival or the Lunar New Year. The year of the ‘Pig’ will commence from February 5, 2019 according to the Chinese Zodiac, which is based on a twelve-year cycle with 12 animals being designated to a year each.\n\nThe CNY holiday season is a time when millions of workers travel back home to celebrate the festivities with their families and when businesses and factories shutdown for three to four weeks to allow workers to return to their hometowns. Although the duration of the holiday is officially about a week, precedents indicate that factories normally shut down 10-days prior to the holidays to allow travel time for their employees. This indicates that factories in China are highly likely to be closed starting from the last week of January 2019. Furthermore, some employers allow additional time for the employees to travel back to the city after the holidays. Thus, the period before and after CNY not only heavily impacts the Chinese manufacturing industry but simultaneously creates a domino effect of disruptions to international businesses that rely on production in China.  \n\nBefore the CNY, factories normally face a production peak period to get their products out in order to make up for the time lost during the holidays as well as because of an expected slow ramp up in business afterwards. Precedents indicate that it is quite common for most workers to not return to work or take an extended period to get back to work. Moreover, CNY is also the time for ocean and air freight prices to increase as it takes advantage of the high demand for capacity.  \n\nOcean freight prices have been on the rise since even before Christmas 2018 as goods produced in China rushed to be imported to the US ahead of January 1, 2019 to avoid the 25 percent increase in tariff.  Earlier reports had indicated that tariffs would be raised from 10 to 25 percent on Chinese imports to the US at the beginning of 2019. However, the tariff increment has been pushed back to March 1, 2019 as negotiations between the two countries continue. Nevertheless, ocean freight rates traditionally increase in January prior to the Lunar New Year from China to the rest of the world due to the high demand for capacity. According to industry sources, cargo rush and tight spaces are expected to contribute to a rate increase in January during the pre-Lunar New Year period; the increment will affect shipping lanes from Asia Pacific to Europe, Latin America, North America, Middle East and North Africa as well as within the Asia Pacific region.\n\nMoreover, ports in China may face slight congestion before CNY as a result of shippers rushing to get their cargo out before ports face capacity constraints. This also reflects carriers’ plans, as a few vessels have already scheduled blank sailings or have revised their ETAs to some Chinese ports, including Shanghai, Qingdao and Kaohsiung in Taiwan by avoiding the first and second weeks of February. \n\nDue to the rising popularity of B2C eCommerce around the world, there is a trend for consumers to purchase products of Western brands online prior to the Lunar New Year. Thus, the upsurge in demand to get goods on time has caused an upward price pressure for air freight carriers. According to industry sources, capacity for air freight from Asia Pacific to Europe and North America are bound to be affected as demands are forecasted to exceed capacity in January; demands for capacity is also expected to be high for air routes from Europe and North America flying to Asia with the possibility of forming cargo backlogs until the Lunar New Year.\n\nAs CNY is an annual festival, Everstream Analytics customers with suppliers based in China are advised to liaise with suppliers and manufacturers in the region to mitigate disruptions before and after the Chinese New Year period.",
+    "metadata": {
+      "date": "2019-01-18 07:03:00",
+      "region": "China",
+      "latitude": 34.70276,
+      "longitude": 104.62071,
+      "maritime_label": false,
+      "found_ports": [
+        "kaohsiung",
+        "qingdao",
+        "shanghai"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2019,
+      "month": 1,
+      "week": 3,
+      "category": "Production Halt, Cargo Disruption, Port Congestion, Public Holidays",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Public Holidays",
+          "Port Congestion",
+          "Cargo Disruption"
+        ]
+      },
+      "source_severity": "Severe"
+    },
+    "entities": [
+      {
+        "name": "kaohsiung",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "qingdao",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "shanghai",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "China",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Congestion",
+        "type": "RISK"
+      },
+      {
+        "name": "Shipment Backlog",
+        "type": "RISK"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "disruptions",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "congestion",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "backlogs",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "kaohsiung",
+        "relationship": "EXPERIENCING",
+        "target": "Port Congestion",
+        "evidence": "Moreover, ports in China may face slight congestion before CNY as a result of shippers rushing to get their cargo out before ports face capacity constraints."
+      },
+      {
+        "source": "kaohsiung",
+        "relationship": "EXPERIENCING",
+        "target": "Shipment Backlog",
+        "evidence": "According to industry sources, cargo rush and tight spaces are expected to contribute to a rate increase in January during the pre-Lunar New Year period; the increment will affect shipping lanes from Asia Pacific to Europe, Latin America, North America, Middle East and North Africa as well as within the Asia Pacific region."
+      },
+      {
+        "source": "kaohsiung",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "The CNY holiday season is a time when millions of workers travel back home to celebrate the festivities with their families and when businesses and factories shutdown for three to four weeks to allow workers to return to their hometowns."
+      },
+      {
+        "source": "kaohsiung",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "However, the tariff increment has been pushed back to March 1, 2019 as negotiations between the two countries continue."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Congestion",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "Moreover, ports in China may face slight congestion before CNY as a result of shippers rushing to get their cargo out before ports face capacity constraints."
+      },
+      {
+        "risk": "Shipment Backlog",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "According to industry sources, cargo rush and tight spaces are expected to contribute to a rate increase in January during the pre-Lunar New Year period; the increment will affect shipping lanes from Asia Pacific to Europe, Latin America, North America, Middle East and North Africa as well as within the Asia Pacific region."
+      },
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "The CNY holiday season is a time when millions of workers travel back home to celebrate the festivities with their families and when businesses and factories shutdown for three to four weeks to allow workers to return to their hometowns."
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "However, the tariff increment has been pushed back to March 1, 2019 as negotiations between the two countries continue."
+      }
+    ],
+    "severity_note": "Severe mapped to HIGH.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Congestion",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "Moreover, ports in China may face slight congestion before CNY as a result of shippers rushing to get their cargo out before ports face capacity constraints.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Shipment Backlog",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "According to industry sources, cargo rush and tight spaces are expected to contribute to a rate increase in January during the pre-Lunar New Year period; the increment will affect shipping lanes from Asia Pacific to Europe, Latin America, North America, Middle East and North Africa as well as within the Asia Pacific region.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "The CNY holiday season is a time when millions of workers travel back home to celebrate the festivities with their families and when businesses and factories shutdown for three to four weeks to allow workers to return to their hometowns.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "kaohsiung",
+        "severity": "HIGH",
+        "evidence": "However, the tariff increment has been pushed back to March 1, 2019 as negotiations between the two countries continue.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 28.56,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "karachi",
+          "linked_record_id": 3744,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 12.85,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "dalian",
+          "linked_record_id": 5062,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 12.85,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "busan",
+          "linked_record_id": 3131,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 12.85,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "charleston",
+          "linked_record_id": 4270,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 12.85,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 223,
+    "source": "GMRID_v3-test.csv",
+    "article": "Dutch cargo ship stuck under Waal railway bridge in Nijmegen Industry sources indicate on October 23 that the Dutch cargo ship Jager became stuck under a railway bridge crossing the Waal in Nijmegen on October 22 while en route from Rotterdam to Hengelo. The grounding was exacerbated by low water levels on the Waal, a condition simultaneously affecting the Rhine. The ship was later loosened by the German barge Wendelin. Those shipping on the Waal should be mindful of low water levels and should plan for possible delays accordingly.",
+    "metadata": {
+      "date": "2018-10-23 18:17:00",
+      "region": "Netherlands",
+      "latitude": 51.85327,
+      "longitude": 5.85718,
+      "maritime_label": true,
+      "found_ports": [
+        "rotterdam"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2018,
+      "month": 10,
+      "week": 43,
+      "category": "Maritime Accident",
+      "summarized_label": "Accident",
+      "gpt_4o_label": {
+        "category": "Accident",
+        "specific_tags": [
+          "Barge Accident",
+          "Bridge Collapse"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "rotterdam",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Netherlands",
+        "type": "REGION"
+      },
+      {
+        "name": "Shipment Backlog",
+        "type": "RISK"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "delays",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "rotterdam",
+        "relationship": "EXPERIENCING",
+        "target": "Shipment Backlog",
+        "evidence": "Those shipping on the Waal should be mindful of low water levels and should plan for possible delays accordingly."
+      },
+      {
+        "source": "rotterdam",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "Dutch cargo ship stuck under Waal railway bridge in Nijmegen."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "rotterdam",
+        "severity": "LOW",
+        "evidence": "Those shipping on the Waal should be mindful of low water levels and should plan for possible delays accordingly."
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "rotterdam",
+        "severity": "LOW",
+        "evidence": "Dutch cargo ship stuck under Waal railway bridge in Nijmegen."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "rotterdam",
+        "severity": "LOW",
+        "evidence": "Those shipping on the Waal should be mindful of low water levels and should plan for possible delays accordingly.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "rotterdam",
+        "severity": "LOW",
+        "evidence": "Dutch cargo ship stuck under Waal railway bridge in Nijmegen.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 4.94,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "rotterdam",
+          "linked_record_id": 193,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 2.22,
+          "ripple_risk_level": "LOW"
+        },
+        {
+          "downstream_node": "antwerp",
+          "linked_record_id": 3746,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 2.22,
+          "ripple_risk_level": "LOW"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3016,
+    "source": "GMRID_v3-test.csv",
+    "article": "USA: Youth Climate Strike actions planned nationwide on 3 May Supporters of the ‘Youth Climate Strike’ movement are expected to demonstrate across the country today, 3 May. Students will walk out from schools nationwide to pressure leaders to pass bold climate action policies. Students are encouraged to skip the whole day of school, and protest for at least one hour, with most planned between 10:00-11:30 (local to the area). Some of the known actions taking place include in Albany, NY: West Capitol Park (10:00); Anchorage, AK: Towne Square (13:30); Boston, MA: Massachusetts State House (10:30); Denver, CO: Colorado State Capitol (10:00); Des Moines, IA: State Capitol (10:00); Eugene, OR: Oregon District Court (14:00); Hartford, CT: Connecticut State Capitol (10:00); Houston, TX: City Hall (10:00); Los Angeles, CA: City Hall (11:30); Miami Beach: City Hall (10:00); Philadelphia, PA: Thomas Paine Plaza (10:30); Saint Louis, MO: Old Courthouse (10:30); Salt Lake City, UT: Utah State Capitol (10:00); and Seattle, WA: Occidental Square (10:00). Localised disruptions may be encountered.",
+    "metadata": {
+      "date": "2019-03-05 07:35:00",
+      "region": "United States",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "houston",
+        "los angeles"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2019,
+      "month": 3,
+      "week": 10,
+      "category": "Protest / Riot",
+      "summarized_label": "Worker Strike",
+      "gpt_4o_label": {
+        "category": "Worker Strike",
+        "specific_tags": [
+          "Protest",
+          "Civil Unrest Advisory"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "houston",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "los angeles",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "United States",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Congestion",
+        "type": "RISK"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "strike",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "protest",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "disruptions",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "houston",
+        "relationship": "EXPERIENCING",
+        "target": "Port Congestion",
+        "evidence": "Some of the known actions taking place include in Albany, NY: West Capitol Park (10:00); Anchorage, AK: Towne Square (13:30); Boston, MA: Massachusetts State House (10:30); Denver, CO: Colorado State Capitol (10:00); Des Moines, IA: State Capitol (10:00); Eugene, OR: Oregon District Court (14:00); Hartford, CT: Connecticut State Capitol (10:00); Houston, TX: City Hall (10:00); Los Angeles, CA: City Hall (11:30); Miami Beach: City Hall (10:00); Philadelphia, PA: Thomas Paine Plaza (10:30); Saint Louis, MO: Old Courthouse (10:30); Salt Lake City, UT: Utah State Capitol (10:00); and Seattle, WA: Occidental Square (10:00)."
+      },
+      {
+        "source": "houston",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "USA: Youth Climate Strike actions planned nationwide on 3 May."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Congestion",
+        "location": "houston",
+        "severity": "LOW",
+        "evidence": "Some of the known actions taking place include in Albany, NY: West Capitol Park (10:00); Anchorage, AK: Towne Square (13:30); Boston, MA: Massachusetts State House (10:30); Denver, CO: Colorado State Capitol (10:00); Des Moines, IA: State Capitol (10:00); Eugene, OR: Oregon District Court (14:00); Hartford, CT: Connecticut State Capitol (10:00); Houston, TX: City Hall (10:00); Los Angeles, CA: City Hall (11:30); Miami Beach: City Hall (10:00); Philadelphia, PA: Thomas Paine Plaza (10:30); Saint Louis, MO: Old Courthouse (10:30); Salt Lake City, UT: Utah State Capitol (10:00); and Seattle, WA: Occidental Square (10:00)."
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "houston",
+        "severity": "LOW",
+        "evidence": "USA: Youth Climate Strike actions planned nationwide on 3 May."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Congestion",
+        "location": "houston",
+        "severity": "LOW",
+        "evidence": "Some of the known actions taking place include in Albany, NY: West Capitol Park (10:00); Anchorage, AK: Towne Square (13:30); Boston, MA: Massachusetts State House (10:30); Denver, CO: Colorado State Capitol (10:00); Des Moines, IA: State Capitol (10:00); Eugene, OR: Oregon District Court (14:00); Hartford, CT: Connecticut State Capitol (10:00); Houston, TX: City Hall (10:00); Los Angeles, CA: City Hall (11:30); Miami Beach: City Hall (10:00); Philadelphia, PA: Thomas Paine Plaza (10:30); Saint Louis, MO: Old Courthouse (10:30); Salt Lake City, UT: Utah State Capitol (10:00); and Seattle, WA: Occidental Square (10:00).",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "houston",
+        "severity": "LOW",
+        "evidence": "USA: Youth Climate Strike actions planned nationwide on 3 May.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 24.45,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "houston",
+          "linked_record_id": 3725,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 11.0,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 730,
+    "source": "GMRID_v3-test.csv",
+    "article": "United States Coast Guard declares port condition Whiskey at the Port of Charleston Industry sources indicate on October 9 that the United States Coast Guard has set port condition Whiskey for the Port of Charleston on October 9. As applied to the Port of Charleston, vessels are still transiting at the terminals, the gates are still open, and business is as usual. Those shipping to and from Charleston should anticipate normal operation until the arrival of Hurricane Michael and should plan accordingly.",
+    "metadata": {
+      "date": "2018-09-10 17:15:00",
+      "region": "United States",
+      "latitude": 32.78133,
+      "longitude": -79.92383,
+      "maritime_label": true,
+      "found_ports": [
+        "charleston"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2018,
+      "month": 9,
+      "week": 37,
+      "category": "Hurricane",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Hurricane"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "Port of Charleston",
+        "type": "FACILITY"
+      },
+      {
+        "name": "charleston",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "United States",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "charleston",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "United States Coast Guard declares port condition Whiskey at the Port of Charleston."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "United States Coast Guard declares port condition Whiskey at the Port of Charleston."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "charleston",
+        "severity": "LOW",
+        "evidence": "United States Coast Guard declares port condition Whiskey at the Port of Charleston.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 16.17,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "charleston",
+          "linked_record_id": 5592,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.28,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "antwerp",
+          "linked_record_id": 3746,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.28,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 5038,
+    "source": "GMRID_v3-test.csv",
+    "article": "Central Weather Bureau issues land warnings amid Tropical Storm Astani Media sources report that Severe Tropical Storm Atsani is not expected to make landfall in Taiwan, however, the Central Weather Bureau (CWB) has issued land warnings as the storm approaches the island's southern coast. These warnings cover Pingtung and Taitung counties, as well as Kaohsiung city, where strong winds and heavy rains are expected to last until at least late on November 6.",
+    "metadata": {
+      "date": "2020-06-11 03:01:00",
+      "region": "Taiwan",
+      "latitude": 22.939,
+      "longitude": 120.69479,
+      "maritime_label": false,
+      "found_ports": [
+        "kaohsiung"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 6,
+      "week": 24,
+      "category": "Weather Advisory",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Tropical Cyclone",
+          "Severe Winds"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "kaohsiung",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Taiwan",
+        "type": "REGION"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      },
+      {
+        "name": "storm",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "kaohsiung",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "Central Weather Bureau issues land warnings amid Tropical Storm Astani."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "kaohsiung",
+        "severity": "MEDIUM",
+        "evidence": "Central Weather Bureau issues land warnings amid Tropical Storm Astani."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "kaohsiung",
+        "severity": "MEDIUM",
+        "evidence": "Central Weather Bureau issues land warnings amid Tropical Storm Astani.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 10.06,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "kaohsiung",
+          "linked_record_id": 3109,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 4.53,
+          "ripple_risk_level": "LOW"
+        },
+        {
+          "downstream_node": "busan",
+          "linked_record_id": 1961,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 4.53,
+          "ripple_risk_level": "LOW"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 4123,
+    "source": "GMRID_v3-test.csv",
+    "article": "Severe wind warning issued in south Victoria State Australian meteorologists have issued a severe wind warning in south Victoria State until 12:00 local time on Tuesday 8 September. Gusts of up to 100 kilometres per hour are anticipated in Melbourne, Hamilton, Dargo and several other locations. Power cuts, road disruption and damage to properties are possible.",
+    "metadata": {
+      "date": "2020-06-09 18:05:00",
+      "region": "Australia",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "melbourne",
+        "victoria"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 6,
+      "week": 24,
+      "category": "Weather Advisory",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Severe Winds",
+          "Weather Advisory"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "melbourne",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "victoria",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Australia",
+        "type": "REGION"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      },
+      {
+        "name": "disruption",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "melbourne",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "Severe wind warning issued in south Victoria State."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "melbourne",
+        "severity": "LOW",
+        "evidence": "Severe wind warning issued in south Victoria State."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "melbourne",
+        "severity": "LOW",
+        "evidence": "Severe wind warning issued in south Victoria State.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 14.04,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "melbourne",
+          "linked_record_id": 460,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 6.32,
+          "ripple_risk_level": "MEDIUM"
+        },
+        {
+          "downstream_node": "victoria",
+          "linked_record_id": 2583,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 6.32,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 4785,
+    "source": "GMRID_v3-test.csv",
+    "article": "UPDATE 5 - Average waiting times at Sydney Patrick Terminals decrease to 18-24 hours on June 15 Updated shipping sources indicate that the average waiting times at Patrick Terminals in Sydney decreased to 18-24 hours from the previous 56 hours on June 15. The delays were due to operational challenges, labor shortage and traffic priorities determined by VTS. Customers should expect average delays to further decrease to 16 hours before normalizing entirely from June 21-22. The prolonged disruption is due to the Maersk Semarang, which encountered a steering gear issue and is currently being repaired while berthing at the Sydney terminal.",
+    "metadata": {
+      "date": "2020-05-28 13:14:00",
+      "region": "Australia",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": true,
+      "found_ports": [
+        "sydney"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2020,
+      "month": 5,
+      "week": 22,
+      "category": "Port Congestion, Port Closure, Port Disruption",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Port Congestion",
+          "Delay"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "sydney",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Australia",
+        "type": "REGION"
+      },
+      {
+        "name": "Shipment Backlog",
+        "type": "RISK"
+      },
+      {
+        "name": "delays",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "disruption",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "sydney",
+        "relationship": "EXPERIENCING",
+        "target": "Shipment Backlog",
+        "evidence": "The delays were due to operational challenges, labor shortage and traffic priorities determined by VTS."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "sydney",
+        "severity": "MEDIUM",
+        "evidence": "The delays were due to operational challenges, labor shortage and traffic priorities determined by VTS."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "sydney",
+        "severity": "MEDIUM",
+        "evidence": "The delays were due to operational challenges, labor shortage and traffic priorities determined by VTS.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 20.0,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "sydney",
+          "linked_record_id": 3616,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 9.0,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 4549,
+    "source": "GMRID_v3-test.csv",
+    "article": "UPDATE 1 - South Africa - Workers with COSATU marched in multiple cities during strike on 10/7. Event closed. The Congress of South African Trade Unions (COSATU) embarked on a general strike countrywide on Wednesday, October 7. The strike was organized over alleged corruption. COSATU is the largest trade union in South Africa, with more than one million members spread across numerous industries. Protesters in Durban planned to march to the Durban Central Police Station near Stalwart Simelane Street and Sandile Thusi Road. Other protest marches took place in Qwaqwa, Welkom, Klersdorp, Rustenburg, Polokwane, Cape Town, and Mbombela. Sources also indicated that COSATU planned to block N2, N3, and major thoroughfares in Central Business Districts (CBDs) across KwaZulu-Natal province. This event is closed.",
+    "metadata": {
+      "date": "2020-08-28 21:37:00",
+      "region": "South Africa",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "durban"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2020,
+      "month": 8,
+      "week": 35,
+      "category": "General Strike",
+      "summarized_label": "Worker Strike",
+      "gpt_4o_label": {
+        "category": "Worker Strike",
+        "specific_tags": [
+          "General Strike",
+          "Protest"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "durban",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "South Africa",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "strike",
+        "type": "OPERATIONAL_SIGNAL"
+      },
+      {
+        "name": "protest",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "durban",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "Event closed.."
+      },
+      {
+        "source": "durban",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "UPDATE 1 - South Africa - Workers with COSATU marched in multiple cities during strike on 10/7."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "durban",
+        "severity": "MEDIUM",
+        "evidence": "Event closed.."
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "durban",
+        "severity": "MEDIUM",
+        "evidence": "UPDATE 1 - South Africa - Workers with COSATU marched in multiple cities during strike on 10/7."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "durban",
+        "severity": "MEDIUM",
+        "evidence": "Event closed..",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "durban",
+        "severity": "MEDIUM",
+        "evidence": "UPDATE 1 - South Africa - Workers with COSATU marched in multiple cities during strike on 10/7.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 10.02,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "durban",
+          "linked_record_id": 2738,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 4.51,
+          "ripple_risk_level": "LOW"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 89,
+    "source": "GMRID_v3-test.csv",
+    "article": "Bad weather likely to cause low productivity at several ports in India Local sources on December 11 report that heavy rain and strong winds have been forecasted across the southeastern coastal areas of India, potentially affecting Ports of Chennai, Tuticorin and Kattupali. Low productivity can be expected at the aforementioned ports in the coming days.",
+    "metadata": {
+      "date": "2018-11-12 03:25:00",
+      "region": "India",
+      "latitude": 8.75645,
+      "longitude": 78.1789,
+      "maritime_label": false,
+      "found_ports": [
+        "chennai",
+        "tuticorin"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2018,
+      "month": 11,
+      "week": 46,
+      "category": "Port Disruption,Cargo Disruption",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Heavy Rain",
+          "Severe Winds"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "chennai",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "tuticorin",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "India",
+        "type": "REGION"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "chennai",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "Bad weather likely to cause low productivity at several ports in India."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "chennai",
+        "severity": "MEDIUM",
+        "evidence": "Bad weather likely to cause low productivity at several ports in India."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "chennai",
+        "severity": "MEDIUM",
+        "evidence": "Bad weather likely to cause low productivity at several ports in India.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 28.16,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "chennai",
+          "linked_record_id": 3869,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 12.67,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3636,
+    "source": "GMRID_v3-test.csv",
+    "article": "Hong Kong Authorities Impose New Restrictions Amid Rise in COVID-19 Cases, Fears of Large Outbreak From midnight on Tuesday, authorities in Hong Kong will impose what media sources have described as among the most stringent travel and social distancing restrictions since the start of the coronavirus disease 2019 (COVID-19) pandemic in January. The measures will reportedly require individuals to wear masks on public transport, cap group gatherings at four people, prohibit restaurants from providing dine-in service after 6:00 PM local time, and order shut for one week establishments seen as high-risk for spreading COVID-19, including gyms, bathhouses, arcades, and other public recreational facilities. Further, all exhibitions and public events will be canceled or postponed, while travelers arriving from high-risk areas in the past 14 days will be required to present a negative COVID-19 lab test prior to departure. Separately, the new restrictions will force the closure of Hong Kong Disneyland, which only reopened on June 18, from Wednesday, July 15, though hotels at the resort will reportedly remain open, albeit with service modifications in place. The moves come as Hong Kong is experiencing a resurgence of COVID-19 cases, with some 250 new infections having been recorded in the past week alone after several weeks of single-digit or zero increases in daily incidence and deaths. To date, Hong Kong has recorded 1,570 positive COVID-19 infections and eight deaths attributed to the virus, including 48 new cases on Tuesday that local health authorities said had unknown sources.\n\n\n\nAssessment: Hong Kong’s reinstatement of coronavirus restrictions highlights the balance that governments around the world are trying to strike between protecting public health and allowing economic and social activities to continue. That said, the strict nature of the containment measures, notably those pertaining to face mask use aboard public transport and dine-in service at restaurants, neither of which were adopted in the previous stages of Hong Kong’s COVID-19 outbreak, signal concern on the part of the government over the potential for a large-scale outbreak. The public should stay apprised of associated health developments in this regard and prepare for the possibility of additional restrictions on other business and social activities if the rise in cases does not abate. When coupled with the uncertainty surrounding the operating environment in Hong Kong following the passage of the National Security Law on June 30, one may consider deferring travel to Hong Kong until the situation stabilizes.",
+    "metadata": {
+      "date": "2020-07-14 21:06:00",
+      "region": "China",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": false,
+      "found_ports": [
+        "hong kong"
+      ],
+      "contains_port_info": true,
+      "if_labeled": false,
+      "year": 2020,
+      "month": 7,
+      "week": 29,
+      "category": "Public Health Advisory, Ground Transportation Advisory, Security Advisory",
+      "summarized_label": "Administrative Issue",
+      "gpt_4o_label": {
+        "category": "Administrative Issue",
+        "specific_tags": [
+          "Public Health Advisory",
+          "Travel Warning",
+          "Closure"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "hong kong",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "China",
+        "type": "REGION"
+      },
+      {
+        "name": "Port Closure / Restriction",
+        "type": "RISK"
+      },
+      {
+        "name": "Transport / Rail / Maritime Incident",
+        "type": "RISK"
+      },
+      {
+        "name": "strike",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "hong kong",
+        "relationship": "EXPERIENCING",
+        "target": "Port Closure / Restriction",
+        "evidence": "Hong Kong Authorities Impose New Restrictions Amid Rise in COVID-19 Cases, Fears of Large Outbreak."
+      },
+      {
+        "source": "hong kong",
+        "relationship": "EXPERIENCING",
+        "target": "Transport / Rail / Maritime Incident",
+        "evidence": "Assessment: Hong Kong’s reinstatement of coronavirus restrictions highlights the balance that governments around the world are trying to strike between protecting public health and allowing economic and social activities to continue."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "hong kong",
+        "severity": "LOW",
+        "evidence": "Hong Kong Authorities Impose New Restrictions Amid Rise in COVID-19 Cases, Fears of Large Outbreak."
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "hong kong",
+        "severity": "LOW",
+        "evidence": "Assessment: Hong Kong’s reinstatement of coronavirus restrictions highlights the balance that governments around the world are trying to strike between protecting public health and allowing economic and social activities to continue."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Port Closure / Restriction",
+        "location": "hong kong",
+        "severity": "LOW",
+        "evidence": "Hong Kong Authorities Impose New Restrictions Amid Rise in COVID-19 Cases, Fears of Large Outbreak.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Transport / Rail / Maritime Incident",
+        "location": "hong kong",
+        "severity": "LOW",
+        "evidence": "Assessment: Hong Kong’s reinstatement of coronavirus restrictions highlights the balance that governments around the world are trying to strike between protecting public health and allowing economic and social activities to continue.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 17.13,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "hong kong",
+          "linked_record_id": 4302,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 7.71,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 4163,
+    "source": "GMRID_v3-test.csv",
+    "article": "Stormy weather disrupts services at logistics company HHLA at Port of Hamburg On February 24, German media sources reported that several ships were delayed on their way to the Port of Hamburg, Germany, due to stormy weather in the north of Europe. According to logistics company HHLA, the ships’ delayed arrivals are expected to disrupt operations at its terminals across the port, particularly at the HHLA Container Terminal Burchardkai. The company temporarily restricted truck drop off services for all of its terminals as all three had reached their maximum capacity by February 24.",
+    "metadata": {
+      "date": "2020-02-25 14:50:00",
+      "region": "Germany",
+      "latitude": null,
+      "longitude": null,
+      "maritime_label": true,
+      "found_ports": [
+        "hamburg"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 2,
+      "week": 9,
+      "category": "Port Disruption",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Storm"
+        ]
+      },
+      "source_severity": "Minor"
+    },
+    "entities": [
+      {
+        "name": "Port of Hamburg",
+        "type": "FACILITY"
+      },
+      {
+        "name": "HHLA Container Terminal",
+        "type": "FACILITY"
+      },
+      {
+        "name": "hamburg",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Germany",
+        "type": "REGION"
+      },
+      {
+        "name": "Shipment Backlog",
+        "type": "RISK"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "hamburg",
+        "relationship": "EXPERIENCING",
+        "target": "Shipment Backlog",
+        "evidence": "On February 24, German media sources reported that several ships were delayed on their way to the Port of Hamburg, Germany, due to stormy weather in the north of Europe."
+      },
+      {
+        "source": "hamburg",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "Stormy weather disrupts services at logistics company HHLA at Port of Hamburg."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "hamburg",
+        "severity": "LOW",
+        "evidence": "On February 24, German media sources reported that several ships were delayed on their way to the Port of Hamburg, Germany, due to stormy weather in the north of Europe."
+      },
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "hamburg",
+        "severity": "LOW",
+        "evidence": "Stormy weather disrupts services at logistics company HHLA at Port of Hamburg."
+      }
+    ],
+    "severity_note": "Minor mapped to LOW.",
+    "risk_review_candidates": [
+      {
+        "risk": "Shipment Backlog",
+        "location": "hamburg",
+        "severity": "LOW",
+        "evidence": "On February 24, German media sources reported that several ships were delayed on their way to the Port of Hamburg, Germany, due to stormy weather in the north of Europe.",
+        "status": "CANDIDATE"
+      },
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "hamburg",
+        "severity": "LOW",
+        "evidence": "Stormy weather disrupts services at logistics company HHLA at Port of Hamburg.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "LOW_DELAY",
+      "predicted_direct_delay_hours": 7.41,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "hamburg",
+          "linked_record_id": 4332,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 3.34,
+          "ripple_risk_level": "LOW"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  },
+  {
+    "record_id": 3555,
+    "source": "GMRID_v3-test.csv",
+    "article": "Gale and high winds issued for New South Wales coastal areas Industry sources reported that gale warnings were issued for the Illawarra coast and Bateman's coast, while strong wind warnings are issued for Macquarie Coast, Hunter Coast, Sydney Coast and Eden Coast. Strong wind warnings are also issued for Byron Coast, Coffs Coast, Macquarie Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast.",
+    "metadata": {
+      "date": "2020-05-20 02:53:00",
+      "region": "Australia",
+      "latitude": -34.10876,
+      "longitude": 151.0926,
+      "maritime_label": false,
+      "found_ports": [
+        "sydney"
+      ],
+      "contains_port_info": true,
+      "if_labeled": true,
+      "year": 2020,
+      "month": 5,
+      "week": 21,
+      "category": "Weather Advisory",
+      "summarized_label": "Weather",
+      "gpt_4o_label": {
+        "category": "Weather",
+        "specific_tags": [
+          "Severe Winds",
+          "Weather Advisory"
+        ]
+      },
+      "source_severity": "Moderate"
+    },
+    "entities": [
+      {
+        "name": "sydney",
+        "type": "LOCATION_MENTION"
+      },
+      {
+        "name": "Australia",
+        "type": "REGION"
+      },
+      {
+        "name": "Weather / Storm Hazard",
+        "type": "RISK"
+      },
+      {
+        "name": "gale",
+        "type": "OPERATIONAL_SIGNAL"
+      }
+    ],
+    "relationships": [
+      {
+        "source": "sydney",
+        "relationship": "EXPERIENCING",
+        "target": "Weather / Storm Hazard",
+        "evidence": "Gale and high winds issued for New South Wales coastal areas."
+      }
+    ],
+    "detected_risks": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "sydney",
+        "severity": "MEDIUM",
+        "evidence": "Gale and high winds issued for New South Wales coastal areas."
+      }
+    ],
+    "severity_note": "Moderate mapped to MEDIUM.",
+    "risk_review_candidates": [
+      {
+        "risk": "Weather / Storm Hazard",
+        "location": "sydney",
+        "severity": "MEDIUM",
+        "evidence": "Gale and high winds issued for New South Wales coastal areas.",
+        "status": "CANDIDATE"
+      }
+    ],
+    "gnn_predictions": {
+      "delay_risk_tier": "MODERATE_DELAY",
+      "predicted_direct_delay_hours": 19.91,
+      "downstream_ripple_predictions": [
+        {
+          "downstream_node": "sydney",
+          "linked_record_id": 3616,
+          "connection_type": "SHARED_PORT",
+          "predicted_downstream_delay_hours": 8.96,
+          "ripple_risk_level": "MEDIUM"
+        }
+      ],
+      "model_version": "SupplyChainGNN-v1.0"
+    }
+  }
+]
