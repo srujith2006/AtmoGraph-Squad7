@@ -47,10 +47,11 @@ RUN groupadd -g 10001 atmograph && \
 # Copy virtual environment from builder stage
 COPY --from=builder --chown=appuser:atmograph /opt/venv /opt/venv
 
-# Copy application source code and configurations
+# Copy application source code, runtime schemas, trained GNN weights, and docs
 COPY --chown=appuser:atmograph src/ /app/src/
 COPY --chown=appuser:atmograph docs/ /app/docs/
-COPY --chown=appuser:atmograph pyproject.toml /app/pyproject.toml
+COPY --chown=appuser:atmograph scripts/ /app/scripts/
+COPY --chown=appuser:atmograph models/ /app/models/
 
 # Switch to non-root execution context
 USER appuser

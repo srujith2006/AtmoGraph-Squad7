@@ -178,3 +178,23 @@ def test_docker_compose_override_dev_profile():
     frontend_dev = services["frontend"]
     assert "5173:5173" in frontend_dev.get("ports", [])
 
+
+@pytest.mark.unit
+def test_dockerfile_copy_sources_exist_in_repository():
+    """Verify every local COPY source referenced in Dockerfile.backend and Dockerfile.frontend exists."""
+    for df_name in ("Dockerfile.backend", "Dockerfile.frontend"):
+        content = (REPO_ROOT / df_name).read_text(encoding="utf-8")
+        for line in content.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith("COPY ") or "--from=" in stripped:
+                continue
+            tokens = [tok for tok in stripped.split()[1:] if not tok.startswith("--")]
+            # Last token is destination; preceding tokens are build-context sources
+            assert len(tokens) >= 2, f"Malformed COPY instruction in {df_name}: {stripped}"
+            for src_item in tokens[:-1]:
+                cleaned = src_item.rstrip("/")
+                matched = list(REPO_ROOT.glob(cleaned)) if "*" in cleaned else ([REPO_ROOT / cleaned] if (REPO_ROOT / cleaned).exists() else [])
+                assert matched, (
+                    f"Missing build-context source '{src_item}' in {df_name}"
+                )
+
