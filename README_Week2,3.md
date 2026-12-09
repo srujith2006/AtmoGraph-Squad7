@@ -73,27 +73,31 @@ The initial JSON structure was improved with meaningful relationship extraction,
 
 
 ## Week 3: Dataset Processing and Relationship Extraction
+---
 
-### Work Completed
-- Processed the GMRID_v3-test.csv dataset.
-- Worked with 1,147 records.
-- Converted the dataset into structured JSON format.
-- Performed entity and risk extraction.
-- Identified relationships between entities.
-- Added evidence mapping and location assignment where supported.
-- Validated the final JSON output.
+## Week 3: NLP & GNN Core Modules
 
-### Relationship Summary
-- Total records: 1,147
-- Records with relationships: 386
-- Total relationships: 452
-- EXPERIENCING: 411
-- CAUSES: 34
-- LOCATED_IN: 4
-- AFFECTED_BY: 3
+### NLP Module (`atmo_graph_week3_nlp.py`)
+- **Text & Record Processing:** Processes supply-chain disruption records and extracts structured signals such as entities, risk indicators, and relationship context.
+- **Pipeline Compatibility:** Designed to pass extracted NLP fields cleanly into downstream graph building and delay-estimation stages.
 
-### Output File
-AtmoGraph_Week3_Final_Output.json
+### GNN & Ripple Module (`atmo_graph_week3_gnn.py`)
+- **Supply Chain Graph Construction (`build_supply_chain_graph`):** Builds a graph representation connecting records and supply-chain nodes (including shared port links such as `SHARED_PORT`).
+- **Row-Level & Ripple Estimation (`process_row`, `compute_downstream_ripple`):** Computes baseline/direct delay predictions and models downstream ripple propagation across connected nodes using a decay factor.
 
-### Notebook
-AtmoGraph_Week3_Data_Processing.ipynb
+---
+
+## Week 4: Pipeline Integration, Ripple Validation & Output
+
+### End-to-End Module Integration (`atmo_graph_week4_pipeline.py`)
+- **Bridging NLP & GNN:** Integrated `atmo_graph_week3_nlp.py` and `atmo_graph_week3_gnn.py` into `atmo_graph_week4_pipeline.py` so disruption records flow from NLP extraction to graph construction, direct delay estimation, and downstream ripple calculation.
+- **Safe Data Sanitization (`_to_safe_series`):** Added record normalization and safe field conversion so missing, nested, or mixed-type values in input rows do not break downstream processing.
+- **Environment & Path Setup:** Resolved module import/path issues in `/content/` (`sys.path`) so local modules load reliably during notebook/script execution.
+
+### Validation on `GMRID_v3-test.csv` & Saved Output
+- **Connected Port Sample Testing:** Verified end-to-end execution on connected sample records from `GMRID_v3-test.csv` sharing port links (`SHARED_PORT`), including pairs across **Shanghai** (`4061`, `835`), **Manila** (`3832`, `3972`), and **Victoria** (`2583`, `686`).
+- **Ripple & Risk Output:** Confirmed that connected records produce downstream ripple entries (`downstream_ripple_predictions`) along with direct delay estimates (`predicted_direct_delay_hours`) and risk tiers (`delay_risk_tier`).
+- **Artifact Generation:** Saved the verified structured output to `AtmoGraph_Week4_Pipeline_Output.json` (with supporting notebook/commit documentation).
+
+### Scope & Current Status
+- Validation in Week 4 was performed on selected connected sample rows from `GMRID_v3-test.csv` rather than a full-dataset benchmark, reflecting current verified runs without extra assumptions.
