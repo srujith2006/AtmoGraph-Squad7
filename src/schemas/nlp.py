@@ -61,6 +61,4 @@ class NLPIngestResponse(BaseModel):
     entities_count: int = Field(description="Total named entities received")
     matched_nodes_count: int = Field(description="Count of supply chain graph nodes impacted")
     matched_nodes: List[MatchedNodeImpact] = Field(default_factory=list, description="Linked graph nodes details")
-    neo4j_persisted: bool = Field(default=True, description="Whether incident and entities were persisted to Neo4j graph layer")
-    neo4j_mode: str = Field(default="mock_fallback", description="Neo4j persistence mode: live | mock_fallback")
     ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

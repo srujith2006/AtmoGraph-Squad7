@@ -1,6 +1,5 @@
 """Shared pytest configuration, fixtures, and mock instances for AtmoGraph testing."""
 
-import time
 import pytest
 from httpx import ASGITransport, AsyncClient
 from starlette.testclient import TestClient
@@ -38,12 +37,3 @@ def mock_custom_settings(monkeypatch):
         monkeypatch.setattr("src.core.config.get_settings", lambda: test_settings)
         return test_settings
     return _override
-
-
-@pytest.fixture(scope="session")
-def test_session_timer():
-    """Session-level benchmark tracking fixture to verify suite execution speed."""
-    start_time = time.perf_counter()
-    yield
-    elapsed = time.perf_counter() - start_time
-    print(f"\n[BENCHMARK] Pytest test suite executed in {elapsed:.2f} seconds")

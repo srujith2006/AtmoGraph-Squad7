@@ -12,18 +12,11 @@ from fastapi import APIRouter, Header, HTTPException, Query, status
 from src.core.config import get_settings
 from src.core.logging import get_logger
 from src.core.exceptions import EntityNotFoundError, PayloadValidationError
-from src.core.neo4j import get_neo4j_pool
-from src.utils.sanitizer import detect_injection_threats, sanitize_text
 from src.schemas.graph import (
     DisruptionSeverity,
-    NodeType,
     RiskLevel,
     NodeStatus,
     NLPDisruptionAlert,
-    SupplyChainNode,
-    ShippingRouteEdge,
-    RelationshipType,
-    TransportMode,
 )
 from src.schemas.nlp import (
     NLPIngestRequest,
@@ -153,27 +146,6 @@ async def ingest_nlp_entities(
             details={"field": "article"}
         )
 
-    # Reject explicit destructive Cypher injection payloads and sanitize XSS/HTML tags
-    for field_name, raw_val in (("title", payload.title), ("article", payload.article)):
-        threats = detect_injection_threats(raw_val)
-        if "cypher_injection" in threats:
-            logger.warning(f"Blocked suspected Cypher injection in NLP field '{field_name}'")
-            raise PayloadValidationError(
-                message=f"Unsafe Cypher query pattern detected in '{field_name}'.",
-                details={"field": field_name, "threats": threats},
-            )
-
-    payload.article = sanitize_text(payload.article)
-    if payload.title:
-        payload.title = sanitize_text(payload.title, max_length=300)
-    if payload.source:
-        payload.source = sanitize_text(payload.source, max_length=150)
-    if not payload.article:
-        raise PayloadValidationError(
-            message="Article text contains no valid content after sanitization.",
-            details={"field": "article"},
-        )
-
     # Determine dominant severity from detected risks
     severities = [r.severity for r in payload.detected_risks if r.severity]
     if DisruptionSeverity.CRITICAL in severities:
@@ -185,63 +157,8 @@ async def ingest_nlp_entities(
     else:
         applied_severity = DisruptionSeverity.LOW
 
-    # 1. Resolve entities and update graph topology (or dynamically insert new hub if unmatched)
+    # 1. Resolve entities and update graph topology
     matched_impacts = _resolve_entities_to_graph_nodes(payload, applied_severity)
-    if not matched_impacts:
-        fallback_loc = (
-            (payload.detected_risks[0].location if payload.detected_risks else None)
-            or (payload.entities[0].name if payload.entities else None)
-        )
-        if fallback_loc and len(fallback_loc.strip()) >= 3:
-            new_node_id = f"node-nlp-{uuid.uuid4().hex[:6]}"
-            risk_map = {
-                DisruptionSeverity.LOW: RiskLevel.LOW,
-                DisruptionSeverity.MEDIUM: RiskLevel.MEDIUM,
-                DisruptionSeverity.HIGH: RiskLevel.HIGH,
-                DisruptionSeverity.CRITICAL: RiskLevel.CRITICAL,
-            }
-            new_risk = risk_map.get(applied_severity, RiskLevel.HIGH)
-            new_node = SupplyChainNode(
-                id=new_node_id,
-                name=f"{fallback_loc.strip()} Logistics Hub",
-                node_type=NodeType.PORT,
-                country=fallback_loc.strip(),
-                location=fallback_loc.strip(),
-                tier="NLP Inserted Hub",
-                status=NodeStatus.DISRUPTED if new_risk in (RiskLevel.HIGH, RiskLevel.CRITICAL) else NodeStatus.DEGRADED,
-                risk_level=new_risk,
-                capacity="65%",
-                lead_time="12 days",
-                transit_method=TransportMode.OCEAN_FREIGHT,
-                key_output="Inbound Maritime Freight",
-                metadata={"last_nlp_incident": payload.title or "NLP Disruption"},
-            )
-            graph_state._MOCK_NODES[new_node_id] = new_node
-            if "node-6" in graph_state._MOCK_EDGES or "node-6" in graph_state._MOCK_NODES:
-                edge_id = f"e-{new_node_id}-6"
-                graph_state._MOCK_EDGES[edge_id] = ShippingRouteEdge(
-                    id=edge_id,
-                    from_id=new_node_id,
-                    to_id="node-6",
-                    relationship_type=RelationshipType.SHIPS_TO,
-                    transit_method=TransportMode.OCEAN_FREIGHT,
-                    lead_time_days=16.0,
-                    risk_multiplier=3.0,
-                    active_disruption=True,
-                    notes=f"Dynamically linked by NLP event: {payload.title}",
-                )
-            matched_impacts.append(
-                MatchedNodeImpact(
-                    node_id=new_node_id,
-                    node_name=new_node.name,
-                    country=new_node.country,
-                    matched_entity=fallback_loc.strip().lower(),
-                    previous_risk_level=RiskLevel.LOW.value,
-                    new_risk_level=new_risk.value if hasattr(new_risk, "value") else str(new_risk),
-                    disruption_applied=True,
-                )
-            )
-
     impacted_node_ids = [m.node_id for m in matched_impacts]
 
     # 2. Construct Disruption Alert Record
@@ -266,26 +183,13 @@ async def ingest_nlp_entities(
 
     _PROCESSED_ALERTS[alert_id] = alert_record
 
-    # 3. Persist Disruption Alert, Entities, and Relationships into Neo4j Graph Pool
-    neo4j_result = await get_neo4j_pool().persist_nlp_disruption(
-        alert_id=alert_id,
-        title=headline,
-        source=alert_record.source,
-        severity=str(applied_severity),
-        location=location_name,
-        published_at=alert_record.published_at.isoformat(),
-        matched_nodes=[m.model_dump() for m in matched_impacts],
-        entities=[e.model_dump() for e in payload.entities],
-    )
-
     logger.info(
-        f"NLP disruption alert processed: {alert_id} - matched {len(matched_impacts)} nodes [neo4j={neo4j_result['mode']}]",
+        f"NLP disruption alert processed: {alert_id} - matched {len(matched_impacts)} nodes",
         extra={
             "alert_id": alert_id,
             "severity": applied_severity,
             "matched_nodes_count": len(matched_impacts),
             "matched_node_ids": impacted_node_ids,
-            "neo4j_mode": neo4j_result["mode"],
         }
     )
 
@@ -297,8 +201,6 @@ async def ingest_nlp_entities(
         entities_count=len(payload.entities),
         matched_nodes_count=len(matched_impacts),
         matched_nodes=matched_impacts,
-        neo4j_persisted=neo4j_result.get("persisted", True),
-        neo4j_mode=neo4j_result.get("mode", "mock_fallback"),
         ingested_at=datetime.now(timezone.utc),
     )
 

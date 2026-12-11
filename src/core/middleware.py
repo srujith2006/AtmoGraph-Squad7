@@ -63,13 +63,9 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 status_code=response.status_code
             )
 
-            # Inject tracking and hardening security headers into response
+            # Inject tracking headers into response
             response.headers[self.header_name] = request_id
             response.headers["X-Process-Time-Ms"] = str(duration_ms)
-            response.headers.setdefault("X-Content-Type-Options", "nosniff")
-            response.headers.setdefault("X-Frame-Options", "DENY")
-            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-            response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
 
             # Emit structured access log
             logger.info(

@@ -1,255 +1,65 @@
-import React, { useMemo } from 'react';
+import React from 'react';
+import { initialNodes } from '../data/supplyChainData';
 import {
   AlertOctagon,
   ShieldAlert,
   ShieldCheck,
-  Newspaper,
-  Cpu,
-  Flame,
+  TrendingUp,
+  Activity,
+  Layers,
+  Sparkles,
 } from 'lucide-react';
-import GnnForecastPanel from './GnnForecastPanel';
 
-export default function RiskOverview({
-  nodes = [],
-  edges = [],
-  liveMetrics = null,
-  alerts = [],
-  prediction = null,
-  reroutePath = null,
-  onPreviewReroute,
-  onOpenNlpSimulator,
-  onTriggerNodeForecast,
-}) {
-  const healthScore = liveMetrics?.network_health_score_pct ?? 92.5;
-  const elevatedCount = nodes.filter((n) => {
-    const r = String(n.data?.riskFactor || '').toLowerCase();
-    return ['medium', 'moderate', 'high', 'critical'].includes(r);
-  }).length;
-
-  // Compute Week 4 Bottleneck Score (0-100) from risk severity + degree centrality
-  const bottleneckRanked = useMemo(() => {
-    const degreeMap = {};
-    edges.forEach((e) => {
-      degreeMap[e.source] = (degreeMap[e.source] || 0) + 1;
-      degreeMap[e.target] = (degreeMap[e.target] || 0) + 1;
-    });
-
-    const riskWeights = {
-      critical: 60,
-      high: 45,
-      medium: 28,
-      moderate: 25,
-      low: 10,
-    };
-
-    return nodes
-      .map((node) => {
-        const riskLower = String(node.data?.riskFactor || 'low').toLowerCase();
-        const degree = degreeMap[node.id] || 1;
-        const statusBonus =
-          node.data?.status === 'Disrupted'
-            ? 20
-            : node.data?.status === 'Degraded'
-            ? 10
-            : 0;
-        const score = Math.min(
-          100,
-          (riskWeights[riskLower] ?? 10) + degree * 7 + statusBonus
-        );
-        return {
-          ...node,
-          degree,
-          bottleneckScore: score,
-        };
-      })
-      .sort((a, b) => b.bottleneckScore - a.bottleneckScore);
-  }, [nodes, edges]);
-
+export default function RiskOverview() {
   return (
     <div className="space-y-6">
       {/* Risk Banner */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+      <div className="bg-white p-6 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2 text-indigo-600 mb-1">
             <ShieldAlert className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wider">
-              Live Ripple Risk &amp; Bottleneck Index
-            </span>
+            <span className="text-xs font-bold uppercase tracking-wider">Ripple Risk Index</span>
           </div>
-          <h3 className="text-lg font-bold text-slate-900">
-            Network Vulnerability &amp; Bottleneck Scoring Matrix
-          </h3>
+          <h3 className="text-lg font-bold text-slate-900">Network Vulnerability Matrix</h3>
           <p className="text-xs text-slate-500 max-w-xl mt-1">
-            Ranks single-point-of-failure bottlenecks combining node degree centrality, ingested NLP incidents, and multi-hop GNN delay severity.
+            AtmoGraph assesses tier dependencies and highlights critical supply nodes prone to cascading delays.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center space-x-3">
           <div className="px-5 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-            <span className="text-[11px] font-semibold text-emerald-700 block">
-              Network Health
-            </span>
-            <span className="text-2xl font-extrabold text-emerald-600 tabular-nums">
-              {healthScore}%
-            </span>
+            <span className="text-[11px] font-semibold text-emerald-700 block">Overall Network Health</span>
+            <span className="text-2xl font-extrabold text-emerald-600">89%</span>
           </div>
           <div className="px-5 py-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
-            <span className="text-[11px] font-semibold text-amber-700 block">
-              Elevated Watchlist
-            </span>
-            <span className="text-2xl font-extrabold text-amber-600 tabular-nums">
-              {elevatedCount}
-            </span>
+            <span className="text-[11px] font-semibold text-amber-700 block">Nodes Under Watch</span>
+            <span className="text-2xl font-extrabold text-amber-600">1</span>
           </div>
-          {onOpenNlpSimulator && (
-            <button
-              onClick={onOpenNlpSimulator}
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm"
-            >
-              <Newspaper className="w-4 h-4" />
-              <span>Ingest News Alert</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Top Bottleneck Facilities */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Flame className="w-4 h-4 text-rose-500" />
-            <h4 className="text-sm font-bold text-slate-900">
-              Top Structural Bottleneck Hubs (Degree &times; Risk Score)
-            </h4>
-          </div>
-          <span className="text-xs text-slate-400">Predictive ML Ranking</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {bottleneckRanked.slice(0, 3).map((item, idx) => (
-            <div
-              key={item.id}
-              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
-            >
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-500">#{idx + 1} Bottleneck</span>
-                <span
-                  className={`font-extrabold tabular-nums ${
-                    item.bottleneckScore >= 70
-                      ? 'text-rose-600'
-                      : item.bottleneckScore >= 45
-                      ? 'text-amber-600'
-                      : 'text-emerald-600'
-                  }`}
-                >
-                  {item.bottleneckScore}/100
-                </span>
-              </div>
-              <div className="text-xs font-bold text-slate-900 truncate">
-                {item.data.name}
-              </div>
-              <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    item.bottleneckScore >= 70
-                      ? 'bg-rose-500'
-                      : item.bottleneckScore >= 45
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  }`}
-                  style={{ width: `${item.bottleneckScore}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>{item.degree} connected lanes</span>
-                <button
-                  onClick={() => onTriggerNodeForecast?.(item.id, 'CRITICAL')}
-                  className="font-semibold text-indigo-600 hover:text-indigo-800"
-                >
-                  Simulate &rarr;
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Live NLP Alerts Feed */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-          <h4 className="text-sm font-bold text-slate-900">
-            Ingested NLP Disruption Alerts ({alerts.length})
-          </h4>
-          <span className="text-xs text-slate-400">GET /api/v1/nlp/alerts</span>
-        </div>
-        {alerts.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">
-            No NLP disruption incidents ingested yet. Click <strong>Ingest News Alert</strong> above to test live entity extraction.
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {alerts.map((alert) => (
-              <div
-                key={alert.alert_id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                      {alert.severity}
-                    </span>
-                    <span className="text-xs font-bold text-slate-900">{alert.title}</span>
-                  </div>
-                  <p className="text-xs text-slate-500 line-clamp-2">{alert.evidence_text}</p>
-                  <div className="text-[11px] text-slate-400">
-                    Source: {alert.source} &bull; Impacted Nodes:{' '}
-                    <span className="font-semibold text-slate-600">
-                      {(alert.affected_node_ids || []).join(', ') || 'None'}
-                    </span>
-                  </div>
-                </div>
-
-                {alert.affected_node_ids?.[0] && onTriggerNodeForecast && (
-                  <button
-                    onClick={() =>
-                      onTriggerNodeForecast(alert.affected_node_ids[0], alert.severity)
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 shrink-0"
-                  >
-                    <Cpu className="w-3.5 h-3.5" />
-                    <span>Forecast Cascade</span>
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Live Node Vulnerability Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      {/* Node Vulnerability Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h4 className="text-sm font-bold text-slate-900">Live Tier-by-Tier Risk Scoring</h4>
-          <span className="text-xs text-slate-400">Synchronized Graph State</span>
+          <h4 className="text-sm font-bold text-slate-900">Tier-by-Tier Risk Scoring</h4>
+          <span className="text-xs text-slate-400">Baseline Static Evaluation</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-100">
               <tr>
-                <th className="px-4 py-3">Node Name &amp; Type</th>
+                <th className="px-4 py-3">Node Name & Type</th>
                 <th className="px-4 py-3">Location</th>
-                <th className="px-4 py-3">Bottleneck Score</th>
+                <th className="px-4 py-3">Capacity</th>
                 <th className="px-4 py-3">Lead Time</th>
                 <th className="px-4 py-3">Vulnerability Level</th>
-                <th className="px-4 py-3">Cascade Action</th>
+                <th className="px-4 py-3">Cascade Potential</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {bottleneckRanked.map((node) => {
-                const risk = String(node.data?.riskFactor || 'Low');
-                const rLower = risk.toLowerCase();
-                const isHigh = rLower === 'high' || rLower === 'critical';
-                const isMod = rLower === 'medium' || rLower === 'moderate';
+              {initialNodes.map((node) => {
+                const isModerate = node.data.riskFactor?.includes('Moderate');
                 return (
                   <tr key={node.id} className="hover:bg-slate-50/80 transition">
                     <td className="px-4 py-3">
@@ -257,44 +67,28 @@ export default function RiskOverview({
                       <div className="text-[11px] text-slate-500">{node.data.nodeType}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{node.data.location}</td>
-                    <td className="px-4 py-3 font-bold tabular-nums text-slate-800">
-                      {node.bottleneckScore}/100
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">{node.data.leadTime}</td>
+                    <td className="px-4 py-3 text-slate-600">{node.data.capacity}</td>
+                    <td className="px-4 py-3 text-slate-600">{node.data.leadTime}</td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full font-semibold border ${
-                          isHigh
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : isMod
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full font-semibold ${
+                          isModerate
+                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         }`}
                       >
-                        {isHigh || isMod ? (
-                          <AlertOctagon
-                            className={`w-3 h-3 mr-1 ${
-                              isHigh ? 'text-rose-500' : 'text-amber-500'
-                            }`}
-                          />
+                        {isModerate ? (
+                          <AlertOctagon className="w-3 h-3 text-amber-500 mr-1" />
                         ) : (
                           <ShieldCheck className="w-3 h-3 text-emerald-500 mr-1" />
                         )}
-                        {risk}
+                        {node.data.riskFactor}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={() =>
-                          onTriggerNodeForecast?.(
-                            node.id,
-                            isHigh ? 'CRITICAL' : 'HIGH'
-                          )
-                        }
-                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
-                      >
-                        Run GNN Forecast &rarr;
-                      </button>
+                      <span className="text-slate-600 font-medium">
+                        {isModerate ? 'Downstream Buffer Delay (+4 Days)' : 'Negligible Cascade Impact'}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -304,14 +98,13 @@ export default function RiskOverview({
         </div>
       </div>
 
-      {/* GNN Forecast Panel */}
-      <GnnForecastPanel
-        prediction={prediction}
-        nodes={nodes}
-        edges={edges}
-        reroutePath={reroutePath}
-        onPreviewReroute={onPreviewReroute}
-      />
+      <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-xl flex items-center space-x-3 text-xs text-indigo-900">
+        <Sparkles className="w-5 h-5 text-indigo-500 shrink-0" />
+        <p>
+          <strong>Ripple Effect Simulation Engine:</strong> Analyzes synthetic stress tests
+          (e.g., port bottlenecks, manufacturing outages) and models wave propagation across dependent downstream nodes.
+        </p>
+      </div>
     </div>
   );
 }
