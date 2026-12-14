@@ -39,33 +39,33 @@
   ],
   "relationships": [
     {
-      "entity_1": "Port congestion",
-      "entity_2": "Singapore",
-      "relation": "LOCATED_IN",
+      "source": "Port congestion",
+      "target": "Singapore",
+      "relationship": "LOCATED_IN",
       "evidence": "Port congestion in Singapore has delayed semiconductor shipments."
     },
     {
-      "entity_1": "Port congestion",
-      "entity_2": "Shipment delay",
-      "relation": "CAUSES",
+      "source": "Port congestion",
+      "target": "Shipment delay",
+      "relationship": "CAUSES",
       "evidence": "Port congestion in Singapore has delayed semiconductor shipments."
     },
     {
-      "entity_1": "Semiconductor shipments",
-      "entity_2": "Port congestion",
-      "relation": "AFFECTED_BY",
+      "source": "Semiconductor shipments",
+      "target": "Port congestion",
+      "relationship": "AFFECTED_BY",
       "evidence": "Port congestion in Singapore has delayed semiconductor shipments."
     },
     {
-      "entity_1": "Samsung",
-      "entity_2": "Supply chain disruption",
-      "relation": "EXPERIENCING",
+      "source": "Samsung",
+      "target": "Supply chain disruption",
+      "relationship": "EXPERIENCING",
       "evidence": "Samsung and Intel are facing supply chain disruptions."
     },
     {
-      "entity_1": "Intel",
-      "entity_2": "Supply chain disruption",
-      "relation": "EXPERIENCING",
+      "source": "Intel",
+      "target": "Supply chain disruption",
+      "relationship": "EXPERIENCING",
       "evidence": "Samsung and Intel are facing supply chain disruptions."
     }
   ],
