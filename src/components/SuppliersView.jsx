@@ -208,8 +208,9 @@ export default function SuppliersView({
                     Status: <strong className={statusColor}>{node.data.status}</strong>
                   </span>
                   <button
+                    type="button"
                     onClick={() => onInspectInNetwork?.(node)}
-                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
                   >
                     <span>Simulate</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />

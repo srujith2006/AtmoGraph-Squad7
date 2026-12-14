@@ -118,10 +118,10 @@ def extract_graph_feature_matrix(
         visited = {epicenter_node_id}
         while queue:
             curr, hop, sig = queue.popleft()
-            if hop >= 4:
+            if hop >= 10:
                 continue
             for nxt in outgoing.get(curr, []):
-                nxt_sig = sig * 0.76
+                nxt_sig = sig * 0.82
                 if nxt_sig > shock_map[nxt]:
                     shock_map[nxt] = nxt_sig
                 if nxt not in visited:

@@ -79,6 +79,7 @@ def test_week3_neo4j_routes_and_week4_rerouting_and_bottlenecks():
     assert "computeAutomatedReroute" in gnn_panel
     assert "Automated Rerouting Advisor" in gnn_panel
     assert "30 / 60 / 90-Day Ripple Escalation" in gnn_panel
+    assert "HOP_DEPTH_OPTIONS = [3, 6, 8]" in gnn_panel
 
     risk_view = (SRC_DIR / "components" / "RiskOverview.jsx").read_text(encoding="utf-8")
     assert "bottleneckScore" in risk_view

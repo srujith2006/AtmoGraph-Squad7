@@ -139,6 +139,25 @@ def test_get_latest_and_by_id_prediction_endpoints(client: TestClient):
 
 
 @pytest.mark.api
+def test_ripple_prediction_reaches_at_least_eight_hops(client: TestClient):
+    """Verify GNN cascade prediction traverses and returns at least 8 downstream hops."""
+    response = client.post(
+        "/api/v1/predictions/ripple",
+        json={"root_node_id": "node-4", "severity": "CRITICAL", "alert_id": "eight-hop-check"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+
+    for horizon_key in ("30_day", "60_day", "90_day"):
+        impacted = data["predictions_by_horizon"][horizon_key]["impacted_nodes"]
+        hops_present = {item["hop_distance"] for item in impacted}
+        assert max(hops_present) >= 8, f"{horizon_key} reached only {max(hops_present)} hops"
+        assert {1, 2, 3, 4, 5, 6, 7, 8}.issubset(hops_present)
+
+    assert len(data["critical_delay_path"]) >= 9  # root + at least 8 hops
+
+
+@pytest.mark.api
 def test_ripple_prediction_unknown_node_404(client: TestClient):
     """Verify passing unknown node ID raises 404 EntityNotFoundError."""
     payload = {"root_node_id": "invalid-node-id-xyz"}

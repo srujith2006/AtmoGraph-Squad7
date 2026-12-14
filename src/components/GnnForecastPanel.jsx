@@ -18,6 +18,8 @@ const HORIZONS = [
   { key: '90_day', label: '90-Day Impact' },
 ];
 
+const HOP_DEPTH_OPTIONS = [3, 6, 8];
+
 /**
  * Compute an alternate non-disrupted supply chain reroute path bypassing
  * the disrupted epicenter node, or recommend expedited air-freight bypass.
@@ -106,6 +108,7 @@ export default function GnnForecastPanel({
   onPreviewReroute,
 }) {
   const [activeHorizon, setActiveHorizon] = useState('90_day');
+  const [maxHopsFilter, setMaxHopsFilter] = useState(8);
 
   const nodeNameById = useMemo(
     () =>
@@ -152,6 +155,15 @@ export default function GnnForecastPanel({
   const isPreviewing =
     Boolean(reroutePath?.length) &&
     JSON.stringify(reroutePath) === JSON.stringify(rerouteSuggestion?.path);
+
+  const allImpactedNodes = horizonData?.impacted_nodes || [];
+  const maxAvailableHop = allImpactedNodes.reduce(
+    (maxHop, imp) => Math.max(maxHop, imp.hop_distance || 0),
+    0
+  );
+  const filteredImpactedNodes = allImpactedNodes.filter((imp) =>
+    maxHopsFilter === 'all' ? true : (imp.hop_distance || 1) <= maxHopsFilter
+  );
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -321,10 +333,11 @@ export default function GnnForecastPanel({
 
                 {onPreviewReroute && (
                   <button
+                    type="button"
                     onClick={() =>
                       onPreviewReroute(isPreviewing ? null : rerouteSuggestion.path)
                     }
-                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition ${
+                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       isPreviewing
                         ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                         : 'bg-white text-emerald-800 border border-emerald-300 hover:bg-emerald-100'
@@ -366,6 +379,50 @@ export default function GnnForecastPanel({
           {/* Impacted Nodes Table + Mitigation Recommendations */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2 overflow-x-auto border border-slate-200 rounded-xl">
+              <div className="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-800">
+                  Multi-Hop Cascade Delays{' '}
+                  <span className="font-normal text-slate-500">
+                    ({filteredImpactedNodes.length} of {allImpactedNodes.length} nodes &bull; max {maxAvailableHop} hops)
+                  </span>
+                </div>
+                <div
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 border border-slate-200"
+                  role="group"
+                  aria-label="Hop depth filter"
+                >
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1.5">
+                    Hops:
+                  </span>
+                  {HOP_DEPTH_OPTIONS.map((hopLimit) => (
+                    <button
+                      key={hopLimit}
+                      type="button"
+                      onClick={() => setMaxHopsFilter(hopLimit)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                        maxHopsFilter === hopLimit
+                          ? 'bg-white text-indigo-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {hopLimit} Hops
+                    </button>
+                  ))}
+                  {maxAvailableHop > 8 && (
+                    <button
+                      type="button"
+                      onClick={() => setMaxHopsFilter('all')}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                        maxHopsFilter === 'all'
+                          ? 'bg-white text-indigo-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      All ({maxAvailableHop})
+                    </button>
+                  )}
+                </div>
+              </div>
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                   <tr>
@@ -377,14 +434,14 @@ export default function GnnForecastPanel({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {horizonData.impacted_nodes?.length === 0 ? (
+                  {filteredImpactedNodes.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
                         No downstream hops affected within this node&apos;s sub-chain.
                       </td>
                     </tr>
                   ) : (
-                    horizonData.impacted_nodes.map((imp) => (
+                    filteredImpactedNodes.map((imp) => (
                       <tr key={imp.node_id} className="hover:bg-slate-50/80">
                         <td className="px-3.5 py-2.5 font-semibold text-indigo-600">
                           Hop {imp.hop_distance}

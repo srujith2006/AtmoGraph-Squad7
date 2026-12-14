@@ -18,6 +18,7 @@ import {
   fetchLatestPrediction,
   fetchNlpAlerts,
   runRipplePrediction,
+  simulateDisruption,
   createRippleSocket,
 } from '../services/api';
 
@@ -74,6 +75,7 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
   const [wsStatus, setWsStatus] = useState('connecting');
   const [wsReconnectCount, setWsReconnectCount] = useState(0);
   const [isNlpModalOpen, setIsNlpModalOpen] = useState(false);
+  const [selectedNodeIdForGraph, setSelectedNodeIdForGraph] = useState(null);
   const wsRef = useRef(null);
 
   const syncAllData = useCallback(async () => {
@@ -160,7 +162,43 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
       setPrediction(gnnPred);
       setReroutePath(null);
     }
+    return gnnPred;
   };
+
+  const handleSimulateNode = async (nodeId, severity = 'Critical', nodeName = nodeId) => {
+    await simulateDisruption(
+      nodeId,
+      severity,
+      `Simulated ${String(severity).toLowerCase()} disruption at ${nodeName}`,
+      14.0
+    );
+    const gnnPred = await runRipplePrediction(nodeId, String(severity).toUpperCase());
+    if (gnnPred) {
+      setPrediction(gnnPred);
+      setReroutePath(null);
+    }
+    await syncAllData();
+    return gnnPred;
+  };
+
+  const handlePreviewReroute = useCallback(
+    (path) => {
+      setReroutePath(path);
+      if (path && activeTab === 'risk') {
+        setActiveTab('network');
+      }
+      if (path) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            document
+              .getElementById('topology-canvas-section')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        });
+      }
+    },
+    [activeTab, setActiveTab]
+  );
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-slate-50 overflow-x-hidden">
@@ -183,7 +221,17 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
           <SuppliersView
             nodes={nodes}
             searchQuery={searchQuery}
-            onInspectInNetwork={() => setActiveTab('network')}
+            onInspectInNetwork={(node) => {
+              setSelectedNodeIdForGraph(node?.id || null);
+              setActiveTab('network');
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  document
+                    .getElementById('topology-canvas-section')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 60);
+              });
+            }}
           />
         )}
 
@@ -195,12 +243,10 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
             alerts={alerts}
             prediction={prediction}
             reroutePath={reroutePath}
-            onPreviewReroute={(path) => {
-              setReroutePath(path);
-              if (path) setActiveTab('network');
-            }}
+            onPreviewReroute={handlePreviewReroute}
             onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
             onTriggerNodeForecast={handleTriggerNodeForecast}
+            onSimulateNode={handleSimulateNode}
           />
         )}
 
@@ -247,10 +293,12 @@ export default function Dashboard({ activeTab, setActiveTab, setIsSidebarOpen })
                 setReroutePath(null);
               }}
               reroutePath={reroutePath}
-              onPreviewReroute={setReroutePath}
+              onPreviewReroute={handlePreviewReroute}
               searchQuery={searchQuery}
               onOpenNlpSimulator={() => setIsNlpModalOpen(true)}
               wsSocket={wsRef.current}
+              externalSelectedNodeId={selectedNodeIdForGraph}
+              onExternalNodeHandled={() => setSelectedNodeIdForGraph(null)}
             />
           </>
         )}

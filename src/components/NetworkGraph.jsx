@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   ReactFlow,
   Controls,
@@ -95,6 +95,8 @@ export default function NetworkGraph({
   searchQuery = '',
   onOpenNlpSimulator,
   wsSocket,
+  externalSelectedNodeId = null,
+  onExternalNodeHandled,
 }) {
   const [selectedNode, setSelectedNode] = useState(null);
   const [simSeverity, setSimSeverity] = useState('High');
@@ -105,6 +107,32 @@ export default function NetworkGraph({
   const [syntheticLoading, setSyntheticLoading] = useState(false);
   const [stressStats, setStressStats] = useState(null);
   const [statusBanner, setStatusBanner] = useState(null);
+
+  useEffect(() => {
+    if (!externalSelectedNodeId || !nodes.length) return;
+    const match = nodes.find((n) => n.id === externalSelectedNodeId);
+    if (match) {
+      setSelectedNode(match);
+      setStatusBanner({
+        type: 'info',
+        text: `Selected ${match.data?.name || match.id} — choose severity and click Trigger Disruption Ripple or Predict 30/60/90d Cascade.`,
+      });
+    }
+    onExternalNodeHandled?.();
+  }, [externalSelectedNodeId, nodes, onExternalNodeHandled]);
+
+  useEffect(() => {
+    if (reroutePath && reroutePath.length >= 2) {
+      const nameById = Object.fromEntries(
+        nodes.map((n) => [n.id, n.data?.name || n.id])
+      );
+      const labels = reroutePath.map((id) => nameById[id] || id).join(' → ');
+      setStatusBanner({
+        type: 'success',
+        text: `Alternate bypass route highlighted on topology: ${labels}`,
+      });
+    }
+  }, [reroutePath, nodes]);
 
   const onNodesChange = useCallback(
     (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
@@ -318,7 +346,10 @@ export default function NetworkGraph({
 
   return (
     <div className="space-y-6">
-      <div className="relative w-full h-[600px] bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
+      <div
+        id="topology-canvas-section"
+        className="relative w-full h-[600px] bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col shadow-sm"
+      >
         {/* Canvas Header */}
         <div className="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white z-10">
           <div className="flex items-center space-x-3">

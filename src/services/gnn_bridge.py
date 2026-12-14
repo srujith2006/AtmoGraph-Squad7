@@ -127,6 +127,7 @@ class GNNInferenceBridge:
         self,
         root_node_id: str,
         severity: DisruptionSeverity,
+        max_hops: int = 10,
     ) -> List[Tuple[int, str, float, float]]:
         """Run GraphSAGE message-passing forward pass combined with hop-reachability tracing.
 
@@ -162,18 +163,17 @@ class GNNInferenceBridge:
                 blended_delay = round(0.70 * gnn_pred + 0.30 * curr_delay, 1)
                 impacts.append((hop, curr_id, max(1.0, blended_delay), curr_prob))
 
-            if hop >= 4:
+            if hop >= max_hops:
                 continue
 
             for neighbor_id, edge_weight in downstream.get(curr_id, []):
                 if neighbor_id not in visited:
                     visited.add(neighbor_id)
-                    # Message-passing decay: probability attenuates with distance
-                    attenuation = 0.88 ** hop
-                    next_prob = round(curr_prob * attenuation, 3)
+                    # Message-passing decay: smooth attenuation across 8+ hops
+                    next_prob = round(max(0.05, curr_prob * 0.89), 3)
 
                     # Multi-hop delay compounding
-                    next_delay = round(curr_delay * 0.75 + (edge_weight * 0.4), 1)
+                    next_delay = round(curr_delay * 0.82 + (edge_weight * 0.35), 1)
                     queue.append((neighbor_id, hop + 1, next_prob, next_delay))
 
         return impacts
@@ -190,13 +190,15 @@ class GNNInferenceBridge:
         # Horizon scaling factor: how much of the full ripple effect has materialized by this horizon
         if horizon_days == 30:
             scale_factor = 0.45
-            max_hops_considered = 2
+            max_hops_considered = 8
         elif horizon_days == 60:
             scale_factor = 0.80
-            max_hops_considered = 3
+            max_hops_considered = 8
         else:  # 90 days
             scale_factor = 1.0
-            max_hops_considered = 4
+            max_hops_considered = 10
+
+        max_hop_seen = max((h for h, _, _, _ in raw_impacts if h <= max_hops_considered), default=0)
 
         for hop, node_id, full_delay, prob in raw_impacts:
             if hop > max_hops_considered:
@@ -224,7 +226,7 @@ class GNNInferenceBridge:
                     delay_confidence_lower=lower_bound,
                     delay_confidence_upper=upper_bound,
                     propagation_probability=prob,
-                    downstream_nodes_affected=max(0, 4 - hop),
+                    downstream_nodes_affected=max(0, max_hop_seen - hop),
                 )
             )
 
@@ -268,7 +270,7 @@ class GNNInferenceBridge:
             if hop == current_hop:
                 path.append(n_id)
                 current_hop += 1
-                if current_hop > 4:
+                if current_hop > 10:
                     break
         return path
 

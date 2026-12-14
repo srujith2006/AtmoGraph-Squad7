@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertOctagon,
   ShieldAlert,
@@ -6,6 +6,9 @@ import {
   Newspaper,
   Cpu,
   Flame,
+  Loader2,
+  X,
+  ArrowDown,
 } from 'lucide-react';
 import GnnForecastPanel from './GnnForecastPanel';
 
@@ -19,7 +22,40 @@ export default function RiskOverview({
   onPreviewReroute,
   onOpenNlpSimulator,
   onTriggerNodeForecast,
+  onSimulateNode,
 }) {
+  const [busyKey, setBusyKey] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const forecastSectionRef = useRef(null);
+
+  const scrollToForecast = () => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        forecastSectionRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }, 50);
+    });
+  };
+
+  const runAction = async (key, fn, successText) => {
+    if (!fn || busyKey) return;
+    setBusyKey(key);
+    setFeedback(null);
+    try {
+      await fn();
+      setFeedback({ type: 'success', text: successText });
+      scrollToForecast();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err?.message || 'Unable to run GNN cascade forecast. Check backend connection.',
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
   const healthScore = liveMetrics?.network_health_score_pct ?? 92.5;
   const elevatedCount = nodes.filter((n) => {
     const r = String(n.data?.riskFactor || '').toLowerCase();
@@ -103,6 +139,7 @@ export default function RiskOverview({
           </div>
           {onOpenNlpSimulator && (
             <button
+              type="button"
               onClick={onOpenNlpSimulator}
               className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm"
             >
@@ -112,6 +149,40 @@ export default function RiskOverview({
           )}
         </div>
       </div>
+
+      {/* Interactive Feedback Banner */}
+      {feedback && (
+        <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`px-4 py-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-3 shadow-sm ${
+            feedback.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {feedback.type !== 'error' && (
+              <button
+                type="button"
+                onClick={scrollToForecast}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100"
+              >
+                <span>View Forecast</span>
+                <ArrowDown className="w-3 h-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="opacity-70 hover:opacity-100 p-0.5"
+              aria-label="Dismiss status"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Top Bottleneck Facilities */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
@@ -162,10 +233,28 @@ export default function RiskOverview({
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>{item.degree} connected lanes</span>
                 <button
-                  onClick={() => onTriggerNodeForecast?.(item.id, 'CRITICAL')}
-                  className="font-semibold text-indigo-600 hover:text-indigo-800"
+                  type="button"
+                  disabled={Boolean(busyKey)}
+                  onClick={() =>
+                    runAction(
+                      `sim-${item.id}`,
+                      () =>
+                        onSimulateNode
+                          ? onSimulateNode(item.id, 'Critical', item.data.name)
+                          : onTriggerNodeForecast?.(item.id, 'CRITICAL'),
+                      `Simulated disruption & GNN cascade ready for ${item.data.name}`
+                    )
+                  }
+                  className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 cursor-pointer"
                 >
-                  Simulate &rarr;
+                  {busyKey === `sim-${item.id}` ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Simulating...</span>
+                    </>
+                  ) : (
+                    <span>Simulate &rarr;</span>
+                  )}
                 </button>
               </div>
             </div>
@@ -210,13 +299,21 @@ export default function RiskOverview({
 
                 {alert.affected_node_ids?.[0] && onTriggerNodeForecast && (
                   <button
+                    type="button"
+                    disabled={Boolean(busyKey)}
                     onClick={() =>
-                      onTriggerNodeForecast(alert.affected_node_ids[0], alert.severity)
+                      runAction(
+                        `alert-${alert.alert_id}`,
+                        () => onTriggerNodeForecast(alert.affected_node_ids[0], alert.severity),
+                        `GNN cascade predicted for ${alert.title}`
+                      )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 shrink-0 disabled:opacity-50 cursor-pointer"
                   >
-                    <Cpu className="w-3.5 h-3.5" />
-                    <span>Forecast Cascade</span>
+                    <Cpu className={`w-3.5 h-3.5 ${busyKey === `alert-${alert.alert_id}` ? 'animate-spin' : ''}`} />
+                    <span>
+                      {busyKey === `alert-${alert.alert_id}` ? 'Forecasting...' : 'Forecast Cascade'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -285,15 +382,29 @@ export default function RiskOverview({
                     </td>
                     <td className="px-4 py-3">
                       <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
                         onClick={() =>
-                          onTriggerNodeForecast?.(
-                            node.id,
-                            isHigh ? 'CRITICAL' : 'HIGH'
+                          runAction(
+                            `row-${node.id}`,
+                            () =>
+                              onTriggerNodeForecast?.(
+                                node.id,
+                                isHigh ? 'CRITICAL' : 'HIGH'
+                              ),
+                            `GNN cascade forecast updated for ${node.data.name}`
                           )
                         }
-                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 cursor-pointer"
                       >
-                        Run GNN Forecast &rarr;
+                        {busyKey === `row-${node.id}` ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Running...</span>
+                          </>
+                        ) : (
+                          <span>Run GNN Forecast &rarr;</span>
+                        )}
                       </button>
                     </td>
                   </tr>
@@ -305,13 +416,15 @@ export default function RiskOverview({
       </div>
 
       {/* GNN Forecast Panel */}
-      <GnnForecastPanel
-        prediction={prediction}
-        nodes={nodes}
-        edges={edges}
-        reroutePath={reroutePath}
-        onPreviewReroute={onPreviewReroute}
-      />
+      <div id="gnn-forecast-panel" ref={forecastSectionRef}>
+        <GnnForecastPanel
+          prediction={prediction}
+          nodes={nodes}
+          edges={edges}
+          reroutePath={reroutePath}
+          onPreviewReroute={onPreviewReroute}
+        />
+      </div>
     </div>
   );
 }
